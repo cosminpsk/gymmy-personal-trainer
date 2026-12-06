@@ -32,6 +32,7 @@ type handler struct {
 var compressible = map[string]bool{
 	".html": true, ".js": true, ".css": true, ".svg": true, ".json": true,
 	".webmanifest": true, ".txt": true, ".ico": true, ".map": true,
+	".glb": true, // the 3D mannequin shrinks to about a quarter
 }
 
 // Handler serves the embedded web/dist build.
@@ -83,6 +84,8 @@ func contentType(ext string) string {
 		return "application/manifest+json"
 	case ".js":
 		return "text/javascript; charset=utf-8"
+	case ".glb":
+		return "model/gltf-binary"
 	}
 	if t := mime.TypeByExtension(ext); t != "" {
 		return t

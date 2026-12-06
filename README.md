@@ -121,3 +121,9 @@ Caveats:
 - Weight is reliable. Impedance and body-fat numbers vary by firmware, so treat them as
   a rough trend.
 - v1 ships the endpoint and manual entry only. The reader comes once the scale is bought.
+
+## Credits
+
+The 3D exercise figure is **Mannequiny** by GDQuest and contributors
+(<https://github.com/gdquest-demos/godot-3d-mannequin>), licensed CC-BY 4.0.
+`web/public/models/mannequin.glb` is that model with its animation clips removed.

@@ -182,3 +182,18 @@ func TestEmbeddedHandlerLoads(t *testing.T) {
 		t.Fatalf("embedded dist failed to load: %v", err)
 	}
 }
+
+func TestServesGLBModelGzipped(t *testing.T) {
+	model := strings.Repeat("glTF\x02\x00\x00\x00", 200)
+	h, err := NewHandler(fstest.MapFS{"models/mannequin.glb": {Data: []byte(model)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := get(h, "GET", "/models/mannequin.glb", map[string]string{"Accept-Encoding": "gzip"})
+	if ct := rec.Header().Get("Content-Type"); ct != "model/gltf-binary" {
+		t.Errorf("Content-Type = %q, want model/gltf-binary", ct)
+	}
+	if rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("model should be gzipped, got %q", rec.Header().Get("Content-Encoding"))
+	}
+}

@@ -15,6 +15,7 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tsconfig/svelte": "^5.0.8",
+    "@types/three": "0.180.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "happy-dom": "^20.14.5",
     "lucide": "^1.52.0",
@@ -29,6 +30,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
-    "@fontsource-variable/big-shoulders-display": "^5.3.0"
+    "@fontsource-variable/big-shoulders-display": "^5.3.0",
+    "three": "0.180.0"
   }
 }
