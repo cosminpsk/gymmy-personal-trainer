@@ -1,0 +1,3142 @@
+{
+ "muscles": [
+  {
+   "id": "chest",
+   "name": "Chest",
+   "view": "front"
+  },
+  {
+   "id": "front_delts",
+   "name": "Front shoulders",
+   "view": "front"
+  },
+  {
+   "id": "side_delts",
+   "name": "Side shoulders",
+   "view": "both"
+  },
+  {
+   "id": "rear_delts",
+   "name": "Rear shoulders",
+   "view": "back"
+  },
+  {
+   "id": "biceps",
+   "name": "Biceps",
+   "view": "front"
+  },
+  {
+   "id": "triceps",
+   "name": "Triceps",
+   "view": "back"
+  },
+  {
+   "id": "forearms",
+   "name": "Forearms & grip",
+   "view": "both"
+  },
+  {
+   "id": "abs",
+   "name": "Abs",
+   "view": "front"
+  },
+  {
+   "id": "obliques",
+   "name": "Obliques",
+   "view": "front"
+  },
+  {
+   "id": "traps",
+   "name": "Traps",
+   "view": "back"
+  },
+  {
+   "id": "lats_upper_back",
+   "name": "Lats & upper back",
+   "view": "back"
+  },
+  {
+   "id": "lower_back",
+   "name": "Lower back",
+   "view": "back"
+  },
+  {
+   "id": "glutes",
+   "name": "Glutes",
+   "view": "back"
+  },
+  {
+   "id": "hip_flexors",
+   "name": "Hip flexors",
+   "view": "front"
+  },
+  {
+   "id": "quads",
+   "name": "Quads",
+   "view": "front"
+  },
+  {
+   "id": "adductors",
+   "name": "Inner thighs",
+   "view": "front"
+  },
+  {
+   "id": "hamstrings",
+   "name": "Hamstrings",
+   "view": "back"
+  },
+  {
+   "id": "calves",
+   "name": "Calves",
+   "view": "back"
+  }
+ ],
+ "exercises": [
+  {
+   "id": "wall-hinge",
+   "name": "Wall hinge drill",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Stand with your back to a wall, heels about a foot (30 cm) away from it, feet hip-width.",
+    "Soften your knees slightly and keep your shins vertical.",
+    "Push your hips straight back to touch the wall with your bum, letting your chest tip forward.",
+    "Keep your back flat from head to tailbone the whole time.",
+    "Drive your hips forward and squeeze your glutes to stand tall.",
+    "Once it's easy, shuffle a little further from the wall."
+   ],
+   "cues": [
+    "Hips back, not down",
+    "Long flat back, neck in line",
+    "Feel the stretch in your hamstrings",
+    "Stand tall by squeezing your glutes"
+   ],
+   "mistakes": [
+    "Squatting down instead of pushing the hips back",
+    "Rounding the lower back to reach the wall",
+    "Looking up and cranking the neck"
+   ],
+   "easier": "",
+   "harder": "kb-deadlift",
+   "video": "https://www.youtube.com/results?search_query=wall+hip+hinge+drill+kettlebell"
+  },
+  {
+   "id": "kb-deadlift",
+   "name": "Kettlebell deadlift",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "quads",
+    "forearms",
+    "traps"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Stand with feet a bit wider than hips, bell on the floor between your mid-feet.",
+    "Push your hips back and bend your knees a little until you can grip the handle with both hands.",
+    "Flatten your back, pull your shoulders down away from your ears and take a breath into your belly.",
+    "Drive the floor away and stand up tall, bringing your hips forward.",
+    "Finish by squeezing your glutes, without leaning back.",
+    "Push the hips back again to lower the bell to the floor under control."
+   ],
+   "cues": [
+    "Hips back first",
+    "Chest proud, back flat",
+    "Push the floor away",
+    "Squeeze glutes at the top"
+   ],
+   "mistakes": [
+    "Rounding your back to reach the bell",
+    "Bell too far in front of you",
+    "Leaning back at the top instead of standing tall"
+   ],
+   "easier": "wall-hinge",
+   "harder": "kb-deadlift-tempo",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+deadlift+form+beginner"
+  },
+  {
+   "id": "kb-deadlift-tempo",
+   "name": "Tempo kettlebell deadlift",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "quads",
+    "forearms",
+    "traps"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Set up exactly as for the kettlebell deadlift.",
+    "Stand up with the bell at normal speed and squeeze your glutes.",
+    "Lower the bell slowly over a count of three, pushing your hips back.",
+    "Let the bell just touch the floor, keep tension, and stand up again."
+   ],
+   "cues": [
+    "Three slow seconds down",
+    "Keep the back flat all the way",
+    "Bell stays close to your legs"
+   ],
+   "mistakes": [
+    "Rushing the lowering",
+    "Losing the flat back near the floor",
+    "Letting go of tension at the bottom"
+   ],
+   "easier": "kb-deadlift",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=tempo+kettlebell+deadlift"
+  },
+  {
+   "id": "two-hand-swing",
+   "name": "Two-hand swing",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "abs",
+    "forearms",
+    "lats_upper_back",
+    "front_delts"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Place the bell about a foot in front of you. Hinge and grip the handle with both hands, tilting it toward you.",
+    "Hike the bell back between your thighs like a football snap, high toward your zip.",
+    "Snap your hips forward and squeeze your glutes so the bell floats up to about chest height.",
+    "Let your arms stay loose like ropes; the hips do the work, not the shoulders.",
+    "As the bell falls, wait for it, then hinge back so it passes high between your thighs.",
+    "To stop, let it swing back one last time and park it on the floor in front of you."
+   ],
+   "cues": [
+    "It's a hinge, not a squat",
+    "Snap the hips, stand like a plank at the top",
+    "Arms are ropes",
+    "Breathe out sharply at the top"
+   ],
+   "mistakes": [
+    "Squatting the swing",
+    "Lifting the bell with your arms or shoulders",
+    "Leaning back at the top",
+    "Bell swinging low near your knees"
+   ],
+   "easier": "",
+   "harder": "one-arm-swing",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+two+hand+swing+form+beginner"
+  },
+  {
+   "id": "one-arm-swing",
+   "name": "One-arm swing",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "abs",
+    "obliques",
+    "forearms",
+    "lats_upper_back"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Set up as for the two-hand swing, gripping the handle with one hand.",
+    "Hike the bell back high between your thighs, thumb pointing back.",
+    "Snap the hips through and squeeze your glutes; don't let your shoulders twist.",
+    "Keep the free arm by your side or out for balance.",
+    "Finish your reps, park the bell and switch hands."
+   ],
+   "cues": [
+    "Square shoulders, don't twist",
+    "Pull the shoulder into its socket",
+    "Same snap as two hands"
+   ],
+   "mistakes": [
+    "Letting the torso rotate with the bell",
+    "Shrugging the working shoulder",
+    "Bell drifting wide"
+   ],
+   "easier": "two-hand-swing",
+   "harder": "hand-to-hand-swing",
+   "video": "https://www.youtube.com/results?search_query=one+arm+kettlebell+swing+form"
+  },
+  {
+   "id": "hand-to-hand-swing",
+   "name": "Hand-to-hand swing",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "abs",
+    "obliques",
+    "forearms",
+    "lats_upper_back"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Start a one-arm swing.",
+    "At the top, when the bell floats, let go and catch it with the other hand.",
+    "Hike it back and keep swinging, switching hands on each rep at the float.",
+    "Count every rep; finish by parking the bell."
+   ],
+   "cues": [
+    "Switch at the float, not on the way down",
+    "Same hip snap every rep",
+    "Eyes on the bell during the switch"
+   ],
+   "mistakes": [
+    "Switching too low or too early",
+    "Grabbing with a death grip and tensing the shoulders",
+    "Trying it on a slippery floor or with sweaty hands"
+   ],
+   "easier": "one-arm-swing",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+hand+to+hand+swing"
+  },
+  {
+   "id": "kickstand-rdl",
+   "name": "Kickstand deadlift",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "adductors"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hold the bell by the handle in one hand (or both) in front of your thighs.",
+    "Step one foot back so only its toes touch the ground, like a kickstand; most weight on the front leg.",
+    "Hinge at the hips, sliding the bell down the front leg with a flat back.",
+    "Go until you feel a strong hamstring stretch, then drive the hips forward to stand.",
+    "Do all reps on one side, then switch."
+   ],
+   "cues": [
+    "Front leg does the work",
+    "Hips square to the front",
+    "Flat back, long neck"
+   ],
+   "mistakes": [
+    "Putting weight on the back foot",
+    "Twisting the hips open",
+    "Rounding to get the bell lower"
+   ],
+   "easier": "",
+   "harder": "single-leg-rdl",
+   "video": "https://www.youtube.com/results?search_query=kickstand+rdl+kettlebell"
+  },
+  {
+   "id": "single-leg-rdl",
+   "name": "Single-leg deadlift",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "lower_back",
+    "obliques",
+    "calves"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hold the bell in the hand opposite your standing leg.",
+    "Soften the standing knee and hinge forward as the other leg reaches straight back.",
+    "Keep your hips level, like headlights pointing at the floor.",
+    "Lower until your torso is close to horizontal or you feel a big stretch.",
+    "Squeeze the standing glute to return to tall."
+   ],
+   "cues": [
+    "Reach long through the back heel",
+    "Hips level",
+    "Slow and balanced beats deep"
+   ],
+   "mistakes": [
+    "Opening the hip toward the ceiling",
+    "Rounding the back",
+    "Rushing and losing balance"
+   ],
+   "easier": "kickstand-rdl",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=single+leg+deadlift+kettlebell+form"
+  },
+  {
+   "id": "one-arm-clean",
+   "name": "One-arm clean",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "front_delts",
+    "biceps",
+    "forearms",
+    "traps",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hike the bell back as for a one-arm swing.",
+    "Snap the hips, but keep the elbow close to your ribs so the bell travels close to your body.",
+    "Open your hand and slide it around the handle so the bell rests softly in the rack: on the forearm, against the chest.",
+    "Hold the rack with wrist straight and elbow tucked.",
+    "Drop it back into a hike pass and repeat. Switch sides after your reps."
+   ],
+   "cues": [
+    "Zip up your jacket: bell stays close",
+    "Spear your hand through the handle",
+    "Soft landing, no bang on the forearm"
+   ],
+   "mistakes": [
+    "Swinging the bell wide so it flips and bangs the wrist",
+    "Bent wrist in the rack",
+    "Curling the bell with the arm"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+clean+form+beginner"
+  },
+  {
+   "id": "kb-high-pull",
+   "name": "Kettlebell high pull",
+   "pattern": "pull",
+   "primary": [
+    "traps",
+    "rear_delts",
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings",
+    "side_delts",
+    "biceps",
+    "lats_upper_back"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Start a one-arm swing.",
+    "As the hips snap, pull your elbow back and up so the bell finishes around chest height, close to your body.",
+    "Keep your shoulder down and your chest open.",
+    "Push the bell back out and hike it between the legs.",
+    "Switch sides after your reps."
+   ],
+   "cues": [
+    "Hips start it, arm finishes it",
+    "Elbow back like starting a lawnmower",
+    "Shoulder away from the ear"
+   ],
+   "mistakes": [
+    "Pulling with the arm only",
+    "Shrugging up",
+    "Letting the bell crash back down"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+high+pull+form"
+  },
+  {
+   "id": "glute-bridge",
+   "name": "Glute bridge",
+   "pattern": "hinge",
+   "primary": [
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings",
+    "abs"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Lie on your back, knees bent, feet flat and hip-width, heels a hand's length from your bum.",
+    "Brace your belly and tuck your ribs down.",
+    "Drive through your heels and lift your hips until your body is a straight line from knees to shoulders.",
+    "Squeeze your glutes hard for a second at the top.",
+    "Lower under control."
+   ],
+   "cues": [
+    "Push through the heels",
+    "Squeeze, don't arch",
+    "Ribs down"
+   ],
+   "mistakes": [
+    "Arching the lower back at the top",
+    "Pushing through the toes",
+    "Rushing the reps"
+   ],
+   "easier": "",
+   "harder": "kb-glute-bridge",
+   "video": "https://www.youtube.com/results?search_query=glute+bridge+form"
+  },
+  {
+   "id": "kb-glute-bridge",
+   "name": "Kettlebell glute bridge",
+   "pattern": "hinge",
+   "primary": [
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Sit on the floor and place the bell on your hips, holding the handle or horns.",
+    "Lie back with knees bent and feet flat.",
+    "Brace and drive through your heels to lift your hips, keeping the bell steady.",
+    "Squeeze the glutes at the top for a second, then lower."
+   ],
+   "cues": [
+    "Heels push, glutes squeeze",
+    "Bell stays still on your hips",
+    "Pause at the top"
+   ],
+   "mistakes": [
+    "Arching the back",
+    "Letting the bell roll",
+    "Feet too far from the bum"
+   ],
+   "easier": "glute-bridge",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+glute+bridge"
+  },
+  {
+   "id": "box-goblet-squat",
+   "name": "Goblet squat to box",
+   "pattern": "squat",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Stand in front of a chair or box, feet shoulder-width, toes slightly out.",
+    "Hold the bell by the horns at chest height, elbows pointing down.",
+    "Sit back and down until you lightly touch the box, knees tracking over toes.",
+    "Keep your chest up and the bell close; don't flop onto the seat.",
+    "Drive through the whole foot to stand up tall."
+   ],
+   "cues": [
+    "Touch, don't sit",
+    "Knees out over toes",
+    "Chest proud, bell close"
+   ],
+   "mistakes": [
+    "Collapsing onto the box",
+    "Knees caving in",
+    "Heels lifting off the floor"
+   ],
+   "easier": "",
+   "harder": "goblet-squat",
+   "video": "https://www.youtube.com/results?search_query=goblet+squat+to+box+kettlebell"
+  },
+  {
+   "id": "goblet-squat",
+   "name": "Goblet squat",
+   "pattern": "squat",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Stand with feet shoulder-width, toes slightly out.",
+    "Hold the bell by the horns against your chest, elbows down.",
+    "Breathe in, brace, and sit down between your heels as deep as you can with a tall chest.",
+    "Let your elbows go inside your knees at the bottom.",
+    "Drive up through the whole foot and stand tall, breathing out."
+   ],
+   "cues": [
+    "Sit between your heels",
+    "Elbows inside knees",
+    "Whole foot on the floor",
+    "Tall chest"
+   ],
+   "mistakes": [
+    "Knees caving in",
+    "Heels lifting",
+    "Rounding the upper back and dropping the bell forward"
+   ],
+   "easier": "box-goblet-squat",
+   "harder": "goblet-squat-tempo",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+goblet+squat+form"
+  },
+  {
+   "id": "goblet-squat-tempo",
+   "name": "Tempo goblet squat",
+   "pattern": "squat",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Set up as for the goblet squat.",
+    "Lower slowly over a count of three.",
+    "Reach your normal depth without bouncing.",
+    "Stand up at normal speed."
+   ],
+   "cues": [
+    "Three seconds down",
+    "Stay braced the whole time",
+    "No bounce"
+   ],
+   "mistakes": [
+    "Speeding up near the bottom",
+    "Losing the tall chest",
+    "Holding your breath for too long"
+   ],
+   "easier": "goblet-squat",
+   "harder": "goblet-squat-pause",
+   "video": "https://www.youtube.com/results?search_query=tempo+goblet+squat"
+  },
+  {
+   "id": "goblet-squat-pause",
+   "name": "Paused goblet squat",
+   "pattern": "squat",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Set up as for the goblet squat.",
+    "Lower to your full depth under control.",
+    "Hold the bottom for two full seconds, staying tight.",
+    "Drive up without rocking or bouncing."
+   ],
+   "cues": [
+    "Two-second pause",
+    "Stay tight at the bottom",
+    "Push the knees out"
+   ],
+   "mistakes": [
+    "Relaxing in the hole",
+    "Using a bounce to stand",
+    "Heels lifting during the pause"
+   ],
+   "easier": "goblet-squat-tempo",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=paused+goblet+squat"
+  },
+  {
+   "id": "split-squat",
+   "name": "Split squat",
+   "pattern": "lunge",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "hamstrings",
+    "calves"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Take a long step forward, back heel up, feet hip-width apart like train tracks.",
+    "Keep your torso tall and hands on hips or holding a wall for balance.",
+    "Lower straight down until the back knee nearly touches the floor.",
+    "Push through the front foot to rise.",
+    "Do all reps on one side, then switch."
+   ],
+   "cues": [
+    "Straight down, like an elevator",
+    "Front foot flat",
+    "Tracks, not a tightrope"
+   ],
+   "mistakes": [
+    "Feet in one line (wobbly)",
+    "Front heel lifting",
+    "Slamming the back knee down"
+   ],
+   "easier": "",
+   "harder": "goblet-reverse-lunge",
+   "video": "https://www.youtube.com/results?search_query=bodyweight+split+squat+form"
+  },
+  {
+   "id": "goblet-reverse-lunge",
+   "name": "Goblet reverse lunge",
+   "pattern": "lunge",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "hamstrings",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hold the bell by the horns at your chest, feet hip-width.",
+    "Step one foot back and lower until the back knee nearly touches the floor.",
+    "Keep most of your weight on the front foot and your chest tall.",
+    "Push through the front foot to bring the back foot home.",
+    "Do all reps on one side, then switch."
+   ],
+   "cues": [
+    "Step back long enough",
+    "Front leg does the work",
+    "Gentle knee kiss to the floor"
+   ],
+   "mistakes": [
+    "Pushing off the back foot",
+    "Leaning far forward",
+    "Front knee caving in"
+   ],
+   "easier": "split-squat",
+   "harder": "rack-reverse-lunge",
+   "video": "https://www.youtube.com/results?search_query=goblet+reverse+lunge+kettlebell"
+  },
+  {
+   "id": "rack-reverse-lunge",
+   "name": "Front-rack reverse lunge",
+   "pattern": "lunge",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "hamstrings",
+    "abs",
+    "obliques",
+    "front_delts"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Clean the bell to the rack on one side.",
+    "Step back with the leg on the same side as the bell (or the other, for more core challenge).",
+    "Lower until the back knee nearly touches, staying tall and not leaning toward the bell.",
+    "Drive up through the front foot.",
+    "Do all reps, then switch the bell and legs."
+   ],
+   "cues": [
+    "Don't lean toward the bell",
+    "Rack tight: wrist straight, elbow tucked",
+    "Front foot drives"
+   ],
+   "mistakes": [
+    "Bell drifting away from the body",
+    "Torso tilting sideways",
+    "Short steps that push the knee way forward"
+   ],
+   "easier": "goblet-reverse-lunge",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+front+rack+reverse+lunge"
+  },
+  {
+   "id": "assisted-cossack",
+   "name": "Assisted Cossack squat",
+   "pattern": "squat",
+   "primary": [
+    "adductors",
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Stand with feet very wide, toes slightly out, holding a door frame or chair for support.",
+    "Shift your weight to one side and bend that knee, keeping the other leg straight with toes up.",
+    "Sit as low as is comfortable with the bent-leg heel down.",
+    "Push back up to the middle and repeat on the same side, then switch."
+   ],
+   "cues": [
+    "Heel of the bent leg stays down",
+    "Straight leg toes to the sky",
+    "Use your hands only as much as needed"
+   ],
+   "mistakes": [
+    "Forcing depth and rounding the back",
+    "Bent-leg heel lifting",
+    "Bending the straight leg"
+   ],
+   "easier": "",
+   "harder": "goblet-cossack",
+   "video": "https://www.youtube.com/results?search_query=assisted+cossack+squat+beginner"
+  },
+  {
+   "id": "goblet-cossack",
+   "name": "Goblet Cossack squat",
+   "pattern": "squat",
+   "primary": [
+    "adductors",
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hold the bell at your chest and take a very wide stance.",
+    "Shift to one side and sit down over that heel, other leg straight with toes up.",
+    "Keep your chest tall and the bell close as a counterweight.",
+    "Push back to the middle. Do all reps on one side, then switch."
+   ],
+   "cues": [
+    "Sit into the hip",
+    "Bell close, chest tall",
+    "Bent heel down"
+   ],
+   "mistakes": [
+    "Going deeper than your mobility allows",
+    "Rounding the back",
+    "Letting the knee cave"
+   ],
+   "easier": "assisted-cossack",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=goblet+cossack+squat+kettlebell"
+  },
+  {
+   "id": "kb-floor-press",
+   "name": "Kettlebell floor press",
+   "pattern": "push",
+   "primary": [
+    "chest",
+    "triceps"
+   ],
+   "secondary": [
+    "front_delts"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Lie on your back with knees bent. Roll to one side to grab the bell with both hands, then roll back with it on your chest.",
+    "Hold the handle in one hand, wrist straight, elbow at about 45° from your body, upper arm on the floor.",
+    "Press the bell straight up until your arm is locked out over your shoulder.",
+    "Lower slowly until the upper arm touches the floor again.",
+    "Finish your reps, roll to the side to put the bell down, and switch."
+   ],
+   "cues": [
+    "Straight wrist, knuckles to the ceiling",
+    "Elbow at 45°, not flared",
+    "Shoulder pulled down into the floor"
+   ],
+   "mistakes": [
+    "Bent-back wrist",
+    "Elbow flared out at 90°",
+    "Lifting or dropping the bell without rolling to the side"
+   ],
+   "easier": "",
+   "harder": "half-kneeling-press",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+floor+press"
+  },
+  {
+   "id": "half-kneeling-press",
+   "name": "Half-kneeling press",
+   "pattern": "push",
+   "primary": [
+    "front_delts",
+    "triceps"
+   ],
+   "secondary": [
+    "side_delts",
+    "abs",
+    "obliques",
+    "glutes"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Kneel on one knee (use a pad), the other foot flat in front.",
+    "Clean or lift the bell to the rack on the same side as the down knee.",
+    "Squeeze the glute of the down leg and brace your belly.",
+    "Press the bell straight overhead until your bicep is near your ear.",
+    "Lower it back to the rack under control. Finish reps, then switch."
+   ],
+   "cues": [
+    "Squeeze the down-leg glute",
+    "Press up and slightly back",
+    "Ribs down, don't lean back"
+   ],
+   "mistakes": [
+    "Arching the lower back to finish the press",
+    "Pressing the bell out in front",
+    "Bent wrist in the rack"
+   ],
+   "easier": "kb-floor-press",
+   "harder": "standing-press",
+   "video": "https://www.youtube.com/results?search_query=half+kneeling+kettlebell+press"
+  },
+  {
+   "id": "standing-press",
+   "name": "Standing press",
+   "pattern": "push",
+   "primary": [
+    "front_delts",
+    "triceps"
+   ],
+   "secondary": [
+    "side_delts",
+    "traps",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Stand tall, feet hip-width, and clean the bell to the rack.",
+    "Squeeze your glutes, brace your belly and grip the floor with your feet.",
+    "Press straight up, letting your forearm stay vertical, until the arm is locked.",
+    "Lower slowly back to the rack. Finish reps, then switch."
+   ],
+   "cues": [
+    "Whole body tight",
+    "Forearm vertical",
+    "Lock out next to the ear"
+   ],
+   "mistakes": [
+    "Leaning back",
+    "Bell drifting forward",
+    "Using a leg dip (that's a push press)"
+   ],
+   "easier": "half-kneeling-press",
+   "harder": "clean-and-press",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+overhead+press+form"
+  },
+  {
+   "id": "clean-and-press",
+   "name": "Clean and press",
+   "pattern": "push",
+   "primary": [
+    "front_delts",
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "triceps",
+    "traps",
+    "abs",
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hike the bell and clean it to the rack.",
+    "Pause, get tight, then press it overhead.",
+    "Lower to the rack, then drop the bell into a hike pass.",
+    "Repeat the clean and press for each rep. Switch sides after your reps."
+   ],
+   "cues": [
+    "Clean, pause, press",
+    "Every rep starts with a fresh hike",
+    "Lock out fully"
+   ],
+   "mistakes": [
+    "Rushing the press before you're tight",
+    "Sloppy cleans that bang the wrist",
+    "Leaning back"
+   ],
+   "easier": "standing-press",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+clean+and+press"
+  },
+  {
+   "id": "incline-push-up",
+   "name": "Incline push-up",
+   "pattern": "push",
+   "primary": [
+    "chest",
+    "triceps"
+   ],
+   "secondary": [
+    "front_delts",
+    "abs"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Put your hands on a sturdy counter, table or bench, a bit wider than your shoulders.",
+    "Walk your feet back so your body is a straight line from head to heels.",
+    "Lower your chest to the edge, elbows angled about 45°.",
+    "Push away until your arms are straight.",
+    "Lower surfaces make it harder; higher ones easier."
+   ],
+   "cues": [
+    "Body like a plank",
+    "Elbows 45°",
+    "Chest to the edge"
+   ],
+   "mistakes": [
+    "Sagging hips",
+    "Flaring elbows out",
+    "Doing half reps"
+   ],
+   "easier": "",
+   "harder": "push-up",
+   "video": "https://www.youtube.com/results?search_query=incline+push+up+beginner+form"
+  },
+  {
+   "id": "push-up",
+   "name": "Push-up",
+   "pattern": "push",
+   "primary": [
+    "chest",
+    "triceps"
+   ],
+   "secondary": [
+    "front_delts",
+    "abs"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Hands on the floor slightly wider than shoulders, legs straight behind you.",
+    "Brace your belly and squeeze your glutes so you're one solid plank.",
+    "Lower until your chest is a fist's height from the floor, elbows about 45°.",
+    "Push the floor away to straight arms."
+   ],
+   "cues": [
+    "Solid plank",
+    "Screw hands into the floor",
+    "Full range"
+   ],
+   "mistakes": [
+    "Hips sagging or piking",
+    "Head poking forward",
+    "Elbows flared wide"
+   ],
+   "easier": "incline-push-up",
+   "harder": "close-grip-push-up",
+   "video": "https://www.youtube.com/results?search_query=push+up+proper+form"
+  },
+  {
+   "id": "close-grip-push-up",
+   "name": "Close-grip push-up",
+   "pattern": "push",
+   "primary": [
+    "triceps",
+    "chest"
+   ],
+   "secondary": [
+    "front_delts",
+    "abs"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Set up a push-up with hands under your shoulders or slightly narrower.",
+    "Keep elbows close to your ribs as you lower.",
+    "Lower until your chest nearly touches your hands.",
+    "Push back up, keeping the body straight."
+   ],
+   "cues": [
+    "Elbows brush the ribs",
+    "Plank body",
+    "Control the descent"
+   ],
+   "mistakes": [
+    "Hands too close (diamond) if it hurts your wrists",
+    "Elbows flaring",
+    "Sagging hips"
+   ],
+   "easier": "push-up",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=close+grip+push+up"
+  },
+  {
+   "id": "overhead-triceps-extension",
+   "name": "Overhead triceps extension",
+   "pattern": "push",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Stand or kneel tall holding the bell by the horns, bottom-up, overhead.",
+    "Keep your elbows pointing forward, close to your head.",
+    "Bend only at the elbows to lower the bell behind your head.",
+    "Straighten your arms to lift it back up.",
+    "Start slow; the bell is behind your head."
+   ],
+   "cues": [
+    "Elbows forward, upper arms still",
+    "Ribs down",
+    "Slow on the way down"
+   ],
+   "mistakes": [
+    "Elbows flaring wide",
+    "Arching the lower back",
+    "Letting the bell drop fast behind the head"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+overhead+triceps+extension"
+  },
+  {
+   "id": "supported-row",
+   "name": "Supported one-arm row",
+   "pattern": "pull",
+   "primary": [
+    "lats_upper_back"
+   ],
+   "secondary": [
+    "biceps",
+    "rear_delts",
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Place one hand on a chair or bench and step back into a hinge with a flat back.",
+    "Hold the bell in the other hand, arm hanging straight below your shoulder.",
+    "Pull the bell toward your hip, leading with the elbow.",
+    "Squeeze your shoulder blade back at the top, then lower all the way.",
+    "Finish your reps, then switch."
+   ],
+   "cues": [
+    "Pull to the hip, not the chest",
+    "Elbow close to the body",
+    "Flat back, no twisting"
+   ],
+   "mistakes": [
+    "Twisting the torso to lift",
+    "Shrugging the shoulder up",
+    "Short half reps"
+   ],
+   "easier": "",
+   "harder": "bent-over-row",
+   "video": "https://www.youtube.com/results?search_query=supported+one+arm+kettlebell+row"
+  },
+  {
+   "id": "bent-over-row",
+   "name": "Bent-over row",
+   "pattern": "pull",
+   "primary": [
+    "lats_upper_back"
+   ],
+   "secondary": [
+    "biceps",
+    "rear_delts",
+    "lower_back",
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Stand in a staggered stance and hinge forward with a flat back, bell hanging in one hand.",
+    "Rest the free forearm on your front thigh if you like.",
+    "Row the bell to your hip, squeezing the shoulder blade back.",
+    "Lower it under control to a full stretch.",
+    "Finish your reps, then switch."
+   ],
+   "cues": [
+    "Hinge and hold",
+    "Row to the hip",
+    "Pause at the top"
+   ],
+   "mistakes": [
+    "Standing up during the row",
+    "Rounding the back",
+    "Yanking with momentum"
+   ],
+   "easier": "supported-row",
+   "harder": "renegade-row",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+bent+over+row"
+  },
+  {
+   "id": "renegade-row",
+   "name": "Renegade row",
+   "pattern": "pull",
+   "primary": [
+    "lats_upper_back",
+    "abs"
+   ],
+   "secondary": [
+    "biceps",
+    "obliques",
+    "chest",
+    "triceps"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Set up a push-up position, one hand on the bell handle and the other on the floor, feet wide.",
+    "Brace hard so your hips stay square to the floor.",
+    "Row the bell to your hip without twisting.",
+    "Lower it under control. Do all reps on one side, then switch."
+   ],
+   "cues": [
+    "Feet wide for balance",
+    "Hips stay level",
+    "Slow and controlled"
+   ],
+   "mistakes": [
+    "Hips rotating up toward the ceiling",
+    "Bell wobbling: make sure it's on a flat, non-slip floor",
+    "Sagging lower back"
+   ],
+   "easier": "bent-over-row",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+renegade+row+single"
+  },
+  {
+   "id": "kb-curl",
+   "name": "Kettlebell curl",
+   "pattern": "pull",
+   "primary": [
+    "biceps"
+   ],
+   "secondary": [
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Hold the bell by the horns with both hands, arms straight in front of your thighs.",
+    "Keep your elbows pinned to your sides.",
+    "Curl the bell up to your chest.",
+    "Lower slowly to straight arms."
+   ],
+   "cues": [
+    "Elbows glued to your sides",
+    "No swinging",
+    "Slow on the way down"
+   ],
+   "mistakes": [
+    "Leaning back to swing it up",
+    "Elbows drifting forward",
+    "Dropping the bell fast"
+   ],
+   "easier": "",
+   "harder": "kb-hammer-curl",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+bicep+curl"
+  },
+  {
+   "id": "kb-hammer-curl",
+   "name": "One-arm kettlebell curl",
+   "pattern": "pull",
+   "primary": [
+    "biceps",
+    "forearms"
+   ],
+   "secondary": [],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Hold the bell by the handle in one hand, palm facing in, arm straight by your side.",
+    "Keep the elbow pinned to your side.",
+    "Curl the bell up toward your shoulder.",
+    "Lower slowly. Finish reps, then switch."
+   ],
+   "cues": [
+    "Elbow still",
+    "Squeeze at the top",
+    "Control the bell's swing"
+   ],
+   "mistakes": [
+    "Using body sway",
+    "Letting the bell swing and twist the wrist",
+    "Half reps"
+   ],
+   "easier": "kb-curl",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=one+arm+kettlebell+hammer+curl"
+  },
+  {
+   "id": "dead-bug",
+   "name": "Dead bug",
+   "pattern": "core",
+   "primary": [
+    "abs"
+   ],
+   "secondary": [
+    "hip_flexors",
+    "obliques"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Lie on your back, arms pointing at the ceiling, knees bent at 90° above your hips.",
+    "Press your lower back gently into the floor and keep it there.",
+    "Slowly reach one arm overhead and the opposite leg out long, just above the floor.",
+    "Return to the start and switch sides; one rep each side counts as one."
+   ],
+   "cues": [
+    "Lower back glued to the floor",
+    "Breathe out as you reach",
+    "Slow is the point"
+   ],
+   "mistakes": [
+    "Lower back arching off the floor",
+    "Moving too fast",
+    "Holding your breath"
+   ],
+   "easier": "",
+   "harder": "kb-dead-bug",
+   "video": "https://www.youtube.com/results?search_query=dead+bug+exercise+form"
+  },
+  {
+   "id": "kb-dead-bug",
+   "name": "Kettlebell dead bug",
+   "pattern": "core",
+   "primary": [
+    "abs"
+   ],
+   "secondary": [
+    "hip_flexors",
+    "obliques",
+    "front_delts"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Lie on your back holding the bell by the horns above your chest, arms straight.",
+    "Lift your knees to 90° and press your lower back into the floor.",
+    "Keep the bell still while you slowly extend one leg long.",
+    "Return and switch legs."
+   ],
+   "cues": [
+    "Bell stays still above your chest",
+    "Back flat to the floor",
+    "Long slow exhale"
+   ],
+   "mistakes": [
+    "Bell drifting toward your face",
+    "Back arching",
+    "Rushing"
+   ],
+   "easier": "dead-bug",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+dead+bug"
+  },
+  {
+   "id": "plank",
+   "name": "Plank",
+   "pattern": "core",
+   "primary": [
+    "abs"
+   ],
+   "secondary": [
+    "obliques",
+    "front_delts",
+    "glutes"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Forearms on the floor, elbows under shoulders.",
+    "Step your feet back so your body forms a straight line.",
+    "Squeeze your glutes and brace like someone's about to poke your belly.",
+    "Hold, breathing steadily, without letting the hips drop or rise."
+   ],
+   "cues": [
+    "Glutes tight",
+    "Pull elbows toward toes",
+    "Breathe behind the brace"
+   ],
+   "mistakes": [
+    "Hips sagging",
+    "Bum in the air",
+    "Holding your breath"
+   ],
+   "easier": "",
+   "harder": "plank-pull-through",
+   "video": "https://www.youtube.com/results?search_query=plank+proper+form"
+  },
+  {
+   "id": "plank-pull-through",
+   "name": "Plank pull-through",
+   "pattern": "core",
+   "primary": [
+    "abs",
+    "obliques"
+   ],
+   "secondary": [
+    "front_delts",
+    "lats_upper_back"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Set up in a high plank (hands under shoulders), feet wide, bell beside your ribs.",
+    "Reach under your body with the opposite hand and drag the bell across to the other side.",
+    "Keep your hips square and still.",
+    "Switch hands and drag it back; each pull is one rep for that side."
+   ],
+   "cues": [
+    "Hips don't move",
+    "Feet wide for stability",
+    "Slow drag, no throwing"
+   ],
+   "mistakes": [
+    "Hips twisting or rising",
+    "Sagging lower back",
+    "Rushing the drags"
+   ],
+   "easier": "plank",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+plank+pull+through"
+  },
+  {
+   "id": "side-plank",
+   "name": "Side plank",
+   "pattern": "core",
+   "primary": [
+    "obliques"
+   ],
+   "secondary": [
+    "abs",
+    "glutes",
+    "side_delts"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Lie on your side, elbow under your shoulder, legs stacked (or knees bent for an easier version).",
+    "Lift your hips so your body is a straight line.",
+    "Keep your top hip pushed forward and your head in line.",
+    "Hold, then switch sides."
+   ],
+   "cues": [
+    "Hips high",
+    "Straight line head to feet",
+    "Breathe"
+   ],
+   "mistakes": [
+    "Hips sagging",
+    "Rolling forward or back",
+    "Shrugging into the shoulder"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=side+plank+form"
+  },
+  {
+   "id": "tgu-to-elbow",
+   "name": "Get-up to elbow",
+   "pattern": "getup",
+   "primary": [
+    "abs",
+    "obliques",
+    "front_delts"
+   ],
+   "secondary": [
+    "triceps",
+    "hip_flexors"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Lie on your back. Roll to your side, grab the bell with both hands and roll back with it on your chest.",
+    "Press it up with one arm. Bend that leg, foot flat; the other leg and arm go out at 45°.",
+    "Keeping the bell arm vertical and eyes on the bell, punch up and roll onto your opposite elbow.",
+    "Pause, then lower back down slowly and reverse each step.",
+    "Bring the bell down with both hands and roll to the side to set it down. Switch sides after your reps."
+   ],
+   "cues": [
+    "Eyes on the bell",
+    "Arm locked and vertical",
+    "Punch the bell to the ceiling as you roll up"
+   ],
+   "mistakes": [
+    "Bending the bell arm",
+    "Losing sight of the bell",
+    "Picking the bell up without rolling to the side"
+   ],
+   "easier": "",
+   "harder": "half-get-up",
+   "video": "https://www.youtube.com/results?search_query=turkish+get+up+to+elbow+beginner"
+  },
+  {
+   "id": "half-get-up",
+   "name": "Half get-up",
+   "pattern": "getup",
+   "primary": [
+    "abs",
+    "obliques",
+    "front_delts"
+   ],
+   "secondary": [
+    "glutes",
+    "triceps",
+    "side_delts"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Do the get-up to elbow.",
+    "Push from the elbow up to your hand, sitting tall.",
+    "Drive through the bent leg's foot and lift your hips into a high bridge.",
+    "Reverse each step slowly back to lying down. Switch sides after your reps."
+   ],
+   "cues": [
+    "Elbow, then hand, then hips",
+    "Bell arm stays locked",
+    "Slow on the way down"
+   ],
+   "mistakes": [
+    "Rushing the transitions",
+    "Bell drifting off vertical",
+    "Hand placed too close to the hip"
+   ],
+   "easier": "tgu-to-elbow",
+   "harder": "turkish-get-up",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+half+turkish+get+up"
+  },
+  {
+   "id": "turkish-get-up",
+   "name": "Turkish get-up",
+   "pattern": "getup",
+   "primary": [
+    "front_delts",
+    "abs",
+    "obliques",
+    "glutes"
+   ],
+   "secondary": [
+    "quads",
+    "triceps",
+    "side_delts",
+    "hamstrings"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Do the half get-up to the high bridge.",
+    "Sweep the straight leg under you into a half-kneeling position.",
+    "Straighten your torso, then stand up out of the lunge with the bell locked overhead.",
+    "Reverse every step slowly back to lying.",
+    "One rep is all the way up and back down. Switch sides after your reps."
+   ],
+   "cues": [
+    "Every step deliberate",
+    "Eyes on the bell until you stand",
+    "Arm locked all the way"
+   ],
+   "mistakes": [
+    "Rushing",
+    "Bent bell arm",
+    "Losing the shoulder pack as you stand"
+   ],
+   "easier": "half-get-up",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=turkish+get+up+step+by+step"
+  },
+  {
+   "id": "suitcase-carry",
+   "name": "Suitcase carry",
+   "pattern": "carry",
+   "primary": [
+    "obliques",
+    "forearms"
+   ],
+   "secondary": [
+    "traps",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Pick the bell up beside you with one hand, like a suitcase.",
+    "Stand tall: shoulders level, chest proud.",
+    "Walk with short, steady steps for the time.",
+    "Put it down by hinging, switch hands and repeat."
+   ],
+   "cues": [
+    "Don't lean away from the bell",
+    "Shoulders level",
+    "Squeeze the handle"
+   ],
+   "mistakes": [
+    "Leaning to one side",
+    "Shrugging the shoulder",
+    "Bell bumping your leg"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=suitcase+carry+kettlebell"
+  },
+  {
+   "id": "rack-carry",
+   "name": "Rack carry",
+   "pattern": "carry",
+   "primary": [
+    "abs",
+    "obliques"
+   ],
+   "secondary": [
+    "front_delts",
+    "biceps",
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Clean the bell to the rack on one side.",
+    "Stand tall with wrist straight and elbow tucked.",
+    "Walk with steady steps, staying upright.",
+    "Lower it, switch sides and repeat."
+   ],
+   "cues": [
+    "Tall like a soldier",
+    "Elbow tucked",
+    "Breathe and walk"
+   ],
+   "mistakes": [
+    "Leaning back or sideways",
+    "Bent wrist",
+    "Bell drifting from the chest"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+rack+carry"
+  },
+  {
+   "id": "overhead-carry",
+   "name": "Overhead carry",
+   "pattern": "carry",
+   "primary": [
+    "side_delts",
+    "front_delts",
+    "traps"
+   ],
+   "secondary": [
+    "abs",
+    "obliques",
+    "triceps"
+   ],
+   "load": "kb",
+   "per_side": true,
+   "steps": [
+    "Clean and press the bell overhead on one side.",
+    "Lock the arm with your bicep near your ear and wrist straight.",
+    "Walk slowly, keeping the ribs down.",
+    "Bring it down to the rack, then to the floor. Switch sides."
+   ],
+   "cues": [
+    "Arm locked, bicep by ear",
+    "Ribs down",
+    "Slow steps"
+   ],
+   "mistakes": [
+    "Arching the back",
+    "Bent elbow",
+    "Bell drifting forward"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+overhead+carry+waiters+walk"
+  },
+  {
+   "id": "halo",
+   "name": "Halo",
+   "pattern": "mobility",
+   "primary": [
+    "side_delts",
+    "front_delts"
+   ],
+   "secondary": [
+    "traps",
+    "triceps",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Hold the bell upside down by the horns in front of your chest.",
+    "Circle it slowly around your head, close to your neck.",
+    "Keep your ribs down and your hips still.",
+    "Do the reps one way, then the other."
+   ],
+   "cues": [
+    "Close to the head",
+    "Ribs down",
+    "Slow circles"
+   ],
+   "mistakes": [
+    "Arching the back",
+    "Big loose circles",
+    "Bumping your head"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+halo"
+  },
+  {
+   "id": "around-the-world",
+   "name": "Around the world",
+   "pattern": "mobility",
+   "primary": [
+    "abs",
+    "obliques"
+   ],
+   "secondary": [
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Stand tall holding the bell by the handle in front of you.",
+    "Pass it from one hand to the other behind your back and around your body.",
+    "Keep your hips still and your body upright.",
+    "Do the reps one way, then the other."
+   ],
+   "cues": [
+    "Hips still",
+    "Quick, clean hand-offs",
+    "Stand tall"
+   ],
+   "mistakes": [
+    "Swaying the hips",
+    "Dropping the bell during hand-offs (go slow at first)"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+around+the+world"
+  },
+  {
+   "id": "goblet-squat-hold",
+   "name": "Goblet squat hold",
+   "pattern": "mobility",
+   "primary": [
+    "adductors",
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "abs"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Hold the bell at your chest and sit into a goblet squat.",
+    "Rest in the bottom with your elbows inside your knees.",
+    "Gently push the knees out with your elbows and shift side to side.",
+    "Breathe slowly for the time, then stand."
+   ],
+   "cues": [
+    "Relax into it",
+    "Elbows pry the knees",
+    "Heels down"
+   ],
+   "mistakes": [
+    "Heels lifting",
+    "Back rounding forward",
+    "Holding your breath"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=goblet+squat+hold+prying"
+  },
+  {
+   "id": "arm-circles",
+   "name": "Arm circles",
+   "pattern": "mobility",
+   "primary": [
+    "side_delts"
+   ],
+   "secondary": [
+    "front_delts",
+    "rear_delts"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Stand tall with arms out to the sides at shoulder height.",
+    "Keep your shoulders down away from your ears.",
+    "Make slow circles, starting small and growing bigger.",
+    "Do the reps forward, then backward."
+   ],
+   "cues": [
+    "Slow and controlled",
+    "Stand tall",
+    "Big circles by the end"
+   ],
+   "mistakes": [
+    "Rushing",
+    "Shrugging the shoulders"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=arm+circles+warm+up"
+  },
+  {
+   "id": "hip-flexor-stretch",
+   "name": "Half-kneeling hip flexor stretch",
+   "pattern": "mobility",
+   "primary": [
+    "hip_flexors"
+   ],
+   "secondary": [
+    "quads"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Kneel on one knee (use a pad), the other foot flat in front.",
+    "Squeeze the glute of the down leg and tuck your pelvis slightly.",
+    "Shift forward gently until you feel a stretch at the front of the hip.",
+    "Hold and breathe, then switch sides."
+   ],
+   "cues": [
+    "Squeeze the back glute",
+    "Tuck the tail",
+    "Gentle stretch, no pain"
+   ],
+   "mistakes": [
+    "Arching the lower back",
+    "Lunging too far forward"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=half+kneeling+hip+flexor+stretch"
+  },
+  {
+   "id": "t-spine-rotation",
+   "name": "Open book rotation",
+   "pattern": "mobility",
+   "primary": [
+    "lats_upper_back",
+    "obliques"
+   ],
+   "secondary": [
+    "chest"
+   ],
+   "load": "bodyweight",
+   "per_side": true,
+   "steps": [
+    "Lie on your side, knees bent to 90°, arms straight out in front together.",
+    "Keep the knees together on the floor.",
+    "Open the top arm like a book, rotating your chest toward the ceiling.",
+    "Follow your hand with your eyes, pause, and return. Switch sides after your reps."
+   ],
+   "cues": [
+    "Knees stay down",
+    "Rotate through the upper back",
+    "Breathe out as you open"
+   ],
+   "mistakes": [
+    "Knees lifting",
+    "Forcing the range"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=open+book+thoracic+rotation"
+  },
+  {
+   "id": "bodyweight-squat",
+   "name": "Bodyweight squat",
+   "pattern": "conditioning",
+   "primary": [
+    "quads",
+    "glutes"
+   ],
+   "secondary": [
+    "adductors",
+    "abs"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Stand with feet shoulder-width, arms in front for balance.",
+    "Sit down between your heels with a tall chest.",
+    "Go as deep as you can with heels down.",
+    "Stand up tall."
+   ],
+   "cues": [
+    "Knees out",
+    "Heels down",
+    "Chest up"
+   ],
+   "mistakes": [
+    "Knees caving",
+    "Heels lifting"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=bodyweight+squat+form"
+  },
+  {
+   "id": "step-jack",
+   "name": "Step jack",
+   "pattern": "conditioning",
+   "primary": [
+    "calves"
+   ],
+   "secondary": [
+    "side_delts",
+    "quads"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Stand tall, arms by your sides.",
+    "Step one foot out to the side while raising both arms overhead.",
+    "Step back in as the arms come down.",
+    "Alternate sides at a brisk pace (a low-impact jumping jack)."
+   ],
+   "cues": [
+    "Brisk but controlled",
+    "Arms all the way up",
+    "Stay light on your feet"
+   ],
+   "mistakes": [
+    "Shrugging",
+    "Slowing to a stop"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=step+jack+low+impact+jumping+jack"
+  },
+  {
+   "id": "mountain-climber",
+   "name": "Mountain climber",
+   "pattern": "conditioning",
+   "primary": [
+    "abs",
+    "hip_flexors"
+   ],
+   "secondary": [
+    "front_delts",
+    "quads"
+   ],
+   "load": "bodyweight",
+   "per_side": false,
+   "steps": [
+    "Start in a high plank, hands under shoulders.",
+    "Drive one knee toward your chest, then switch legs.",
+    "Keep your hips low and back flat.",
+    "Go at a pace you can sustain for the time."
+   ],
+   "cues": [
+    "Hips level",
+    "Hands push the floor",
+    "Steady rhythm"
+   ],
+   "mistakes": [
+    "Bum in the air",
+    "Sagging hips"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=mountain+climber+form"
+  }
+ ],
+ "templates": [
+  {
+   "id": "foundation-a",
+   "name": "Foundation A",
+   "phase": "foundation",
+   "kind": "strength",
+   "est_minutes": 30,
+   "finisher": "bw-circuit",
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      "kb-deadlift"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 10,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": "swing"
+    },
+    {
+     "id": "squat",
+     "chain": [
+      "box-goblet-squat"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "push",
+     "chain": [
+      "kb-floor-press"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "core",
+     "chain": [
+      "dead-bug"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 3,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    },
+    {
+     "id": "carry",
+     "chain": [
+      "suitcase-carry"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 4,
+      "min": 20,
+      "max": 60,
+      "step": 5,
+      "unit": "secs",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "foundation-b",
+   "name": "Foundation B",
+   "phase": "foundation",
+   "kind": "strength",
+   "est_minutes": 30,
+   "finisher": "bw-circuit",
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      "kb-deadlift"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 10,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": "swing"
+    },
+    {
+     "id": "pull",
+     "chain": [
+      "supported-row"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "getup",
+     "chain": [
+      "tgu-to-elbow"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 1,
+      "max": 3,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "glute",
+     "chain": [
+      "glute-bridge"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 3,
+      "min": 10,
+      "max": 20,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    },
+    {
+     "id": "plank",
+     "chain": [
+      "plank"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 3,
+      "min": 20,
+      "max": 60,
+      "step": 5,
+      "unit": "secs",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "build-a",
+   "name": "Build A",
+   "phase": "build",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "swing-intervals",
+   "slots": [
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 10,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "squat",
+     "chain": [
+      "goblet-squat"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "press",
+     "chain": [
+      "half-kneeling-press"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 5,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "lunge",
+     "chain": [
+      "split-squat"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "getup",
+     "chain": [
+      "half-get-up"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 1,
+      "max": 3,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "carry",
+     "chain": [
+      "rack-carry"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 4,
+      "min": 30,
+      "max": 60,
+      "step": 5,
+      "unit": "secs",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "build-b",
+   "name": "Build B",
+   "phase": "build",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "swing-intervals",
+   "slots": [
+    {
+     "id": "clean",
+     "chain": [
+      "one-arm-clean"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 5,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "sl-hinge",
+     "chain": [
+      "kickstand-rdl"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "row",
+     "chain": [
+      "bent-over-row"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 8,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "pushup",
+     "chain": [
+      "incline-push-up"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 5,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 10,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "core",
+     "chain": [
+      "plank-pull-through"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 3,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "split-lower",
+   "name": "Lower body",
+   "phase": "split",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "squat-emom",
+   "slots": [
+    {
+     "id": "squat",
+     "chain": [
+      "goblet-squat"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "lunge",
+     "chain": [
+      "goblet-reverse-lunge"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "cossack",
+     "chain": [
+      "assisted-cossack"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 3,
+      "min": 5,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "glute",
+     "chain": [
+      "kb-glute-bridge"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 10,
+      "max": 20,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "split-push",
+   "name": "Push & core",
+   "phase": "split",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "swing-intervals",
+   "slots": [
+    {
+     "id": "press",
+     "chain": [
+      "standing-press"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 5,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "floor-press",
+     "chain": [
+      "kb-floor-press"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "pushup",
+     "chain": [
+      "push-up"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 5,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "triceps",
+     "chain": [
+      "overhead-triceps-extension"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 3,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "side-plank",
+     "chain": [
+      "side-plank"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 3,
+      "min": 20,
+      "max": 45,
+      "step": 5,
+      "unit": "secs",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "split-hinge",
+   "name": "Hinge & conditioning",
+   "phase": "split",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "swing-intervals",
+   "slots": [
+    {
+     "id": "swing",
+     "chain": [
+      "one-arm-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 10,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "clean",
+     "chain": [
+      "one-arm-clean"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 5,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "sl-hinge",
+     "chain": [
+      "single-leg-rdl"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 6,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "getup",
+     "chain": [
+      "turkish-get-up"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 1,
+      "max": 3,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "split-pull",
+   "name": "Pull & arms",
+   "phase": "split",
+   "kind": "strength",
+   "est_minutes": 35,
+   "finisher": "bw-circuit",
+   "slots": [
+    {
+     "id": "row",
+     "chain": [
+      "bent-over-row"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 5,
+      "min": 8,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "high-pull",
+     "chain": [
+      "kb-high-pull"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 4,
+      "min": 8,
+      "max": 12,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 90
+     },
+     "unlock": ""
+    },
+    {
+     "id": "curl",
+     "chain": [
+      "kb-curl"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 3,
+      "min": 8,
+      "max": 15,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    },
+    {
+     "id": "carry",
+     "chain": [
+      "suitcase-carry",
+      "overhead-carry"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 4,
+      "min": 30,
+      "max": 60,
+      "step": 5,
+      "unit": "secs",
+      "rest_secs": 60
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "practice-mobility",
+   "name": "Mobility practice",
+   "phase": "",
+   "kind": "practice",
+   "est_minutes": 12,
+   "finisher": "",
+   "slots": [
+    {
+     "id": "halo",
+     "chain": [
+      "halo"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 30
+     },
+     "unlock": ""
+    },
+    {
+     "id": "hip-flexor",
+     "chain": [
+      "hip-flexor-stretch"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 30,
+      "max": 30,
+      "step": 0,
+      "unit": "secs",
+      "rest_secs": 15
+     },
+     "unlock": ""
+    },
+    {
+     "id": "t-spine",
+     "chain": [
+      "t-spine-rotation"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 6,
+      "max": 6,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 15
+     },
+     "unlock": ""
+    },
+    {
+     "id": "squat-hold",
+     "chain": [
+      "goblet-squat-hold"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 30,
+      "max": 30,
+      "step": 0,
+      "unit": "secs",
+      "rest_secs": 30
+     },
+     "unlock": ""
+    },
+    {
+     "id": "hinge",
+     "chain": [
+      "wall-hinge"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 30
+     },
+     "unlock": ""
+    }
+   ]
+  },
+  {
+   "id": "practice-swing",
+   "name": "Hinge & swing practice",
+   "phase": "",
+   "kind": "practice",
+   "est_minutes": 12,
+   "finisher": "",
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      "wall-hinge"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 30
+     },
+     "unlock": ""
+    },
+    {
+     "id": "deadlift",
+     "chain": [
+      "kb-deadlift"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 8,
+      "max": 8,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    },
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 5,
+      "max_sets": 5,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": "swing"
+    }
+   ]
+  },
+  {
+   "id": "practice-carry",
+   "name": "Carry & get-up practice",
+   "phase": "",
+   "kind": "practice",
+   "est_minutes": 12,
+   "finisher": "",
+   "slots": [
+    {
+     "id": "carry",
+     "chain": [
+      "suitcase-carry"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 30,
+      "max": 30,
+      "step": 0,
+      "unit": "secs",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    },
+    {
+     "id": "getup",
+     "chain": [
+      "half-get-up"
+     ],
+     "scheme": {
+      "min_sets": 3,
+      "max_sets": 3,
+      "min": 1,
+      "max": 1,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 45
+     },
+     "unlock": ""
+    },
+    {
+     "id": "atw",
+     "chain": [
+      "around-the-world"
+     ],
+     "scheme": {
+      "min_sets": 2,
+      "max_sets": 2,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 30
+     },
+     "unlock": ""
+    }
+   ]
+  }
+ ],
+ "finishers": [
+  {
+   "id": "bw-circuit",
+   "name": "Bodyweight circuit",
+   "format": "circuit",
+   "exercise_ids": [
+    "bodyweight-squat",
+    "step-jack",
+    "glute-bridge"
+   ],
+   "notes": [
+    "10 reps",
+    "20 s",
+    "10 reps"
+   ],
+   "unlock": "",
+   "levels": [
+    {
+     "rounds": 2,
+     "work_secs": 0,
+     "rest_secs": 60
+    },
+    {
+     "rounds": 3,
+     "work_secs": 0,
+     "rest_secs": 60
+    },
+    {
+     "rounds": 4,
+     "work_secs": 0,
+     "rest_secs": 60
+    },
+    {
+     "rounds": 5,
+     "work_secs": 0,
+     "rest_secs": 60
+    }
+   ]
+  },
+  {
+   "id": "swing-intervals",
+   "name": "Swing intervals",
+   "format": "intervals",
+   "exercise_ids": [
+    "two-hand-swing"
+   ],
+   "notes": [],
+   "unlock": "swing",
+   "levels": [
+    {
+     "rounds": 5,
+     "work_secs": 15,
+     "rest_secs": 45
+    },
+    {
+     "rounds": 6,
+     "work_secs": 20,
+     "rest_secs": 40
+    },
+    {
+     "rounds": 8,
+     "work_secs": 20,
+     "rest_secs": 40
+    },
+    {
+     "rounds": 10,
+     "work_secs": 20,
+     "rest_secs": 40
+    },
+    {
+     "rounds": 10,
+     "work_secs": 30,
+     "rest_secs": 30
+    }
+   ]
+  },
+  {
+   "id": "squat-emom",
+   "name": "Goblet squat EMOM",
+   "format": "intervals",
+   "exercise_ids": [
+    "goblet-squat"
+   ],
+   "notes": [],
+   "unlock": "",
+   "levels": [
+    {
+     "rounds": 5,
+     "work_secs": 30,
+     "rest_secs": 30
+    },
+    {
+     "rounds": 8,
+     "work_secs": 30,
+     "rest_secs": 30
+    },
+    {
+     "rounds": 10,
+     "work_secs": 30,
+     "rest_secs": 30
+    }
+   ]
+  }
+ ],
+ "phases": [
+  {
+   "id": "foundation",
+   "name": "Foundation",
+   "order": [
+    "foundation-a",
+    "foundation-b"
+   ],
+   "min_sessions": 10,
+   "min_days": 21,
+   "benchmarks": [
+    {
+     "exercise_id": "goblet-squat",
+     "sets": 3,
+     "min": 12,
+     "label": "Goblet squat 3 × 12"
+    },
+    {
+     "exercise_id": "kb-deadlift",
+     "sets": 3,
+     "min": 15,
+     "label": "Deadlift 3 × 15"
+    },
+    {
+     "exercise_id": "supported-row",
+     "sets": 3,
+     "min": 12,
+     "label": "Row 3 × 12 / side"
+    },
+    {
+     "exercise_id": "two-hand-swing",
+     "sets": 5,
+     "min": 10,
+     "label": "Swings 5 × 10"
+    }
+   ]
+  },
+  {
+   "id": "build",
+   "name": "Build",
+   "order": [
+    "build-a",
+    "build-b"
+   ],
+   "min_sessions": 18,
+   "min_days": 42,
+   "benchmarks": [
+    {
+     "exercise_id": "one-arm-swing",
+     "sets": 5,
+     "min": 10,
+     "label": "One-arm swings 5 × 10 / side"
+    },
+    {
+     "exercise_id": "turkish-get-up",
+     "sets": 5,
+     "min": 1,
+     "label": "Turkish get-up 5 × 1 / side"
+    },
+    {
+     "exercise_id": "standing-press",
+     "sets": 3,
+     "min": 6,
+     "label": "Press 3 × 6 / side"
+    },
+    {
+     "exercise_id": "goblet-squat",
+     "sets": 3,
+     "min": 15,
+     "label": "Goblet squat 3 × 15"
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "name": "Split",
+   "order": [
+    "split-lower",
+    "split-push",
+    "split-hinge",
+    "split-pull"
+   ],
+   "min_sessions": 0,
+   "min_days": 0,
+   "benchmarks": []
+  }
+ ],
+ "warmup": [
+  {
+   "exercise_id": "halo",
+   "prescription": "5 each way"
+  },
+  {
+   "exercise_id": "wall-hinge",
+   "prescription": "10"
+  },
+  {
+   "exercise_id": "goblet-squat-hold",
+   "prescription": "30 s"
+  },
+  {
+   "exercise_id": "arm-circles",
+   "prescription": "10 each way"
+  }
+ ],
+ "practice": [
+  "practice-mobility",
+  "practice-swing",
+  "practice-carry"
+ ]
+}
