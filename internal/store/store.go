@@ -348,3 +348,43 @@ func (s *Store) AddBodyMetric(ctx context.Context, m BodyMetric) (id int64, crea
 	id, err = res.LastInsertId()
 	return id, true, err
 }
+
+// ListBodyMetrics returns metrics measured at or after since (RFC 3339; "" = all), oldest first.
+func (s *Store) ListBodyMetrics(ctx context.Context, since string) ([]BodyMetric, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, measured_at, weight_kg, waist_cm, fat_pct, impedance, source, external_id
+		FROM body_metrics WHERE measured_at >= ? ORDER BY measured_at, id`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []BodyMetric{}
+	for rows.Next() {
+		var m BodyMetric
+		if err := rows.Scan(&m.ID, &m.MeasuredAt, &m.WeightKg, &m.WaistCm, &m.FatPct, &m.Impedance, &m.Source, &m.ExternalID); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) GetBodyMetric(ctx context.Context, id int64) (BodyMetric, error) {
+	var m BodyMetric
+	err := s.db.QueryRowContext(ctx, `SELECT id, measured_at, weight_kg, waist_cm, fat_pct, impedance, source, external_id
+		FROM body_metrics WHERE id = ?`, id).Scan(&m.ID, &m.MeasuredAt, &m.WeightKg, &m.WaistCm, &m.FatPct, &m.Impedance, &m.Source, &m.ExternalID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return m, ErrNotFound
+	}
+	return m, err
+}
+
+func (s *Store) DeleteBodyMetric(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM body_metrics WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

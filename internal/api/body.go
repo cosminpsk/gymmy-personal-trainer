@@ -2,9 +2,13 @@ package api
 
 import (
 	"math"
+	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"gymmy/internal/programme"
 	"gymmy/internal/store"
 )
 
@@ -80,4 +84,114 @@ func (s *Server) bodyMetric(req bodyReq) (store.BodyMetric, string) {
 		m.ExternalID = &id
 	}
 	return m, ""
+}
+
+type avgPoint struct {
+	Date     string  `json:"date"`
+	WeightKg float64 `json:"weight_kg"`
+}
+
+// avg7 takes each day's last weight and returns, for every day with a
+// weight, the mean of the daily weights in that day and the 6 before it.
+func avg7(ms []store.BodyMetric) []avgPoint {
+	daily := map[string]float64{}
+	var days []string
+	for _, m := range ms { // oldest first, so later readings overwrite
+		if m.WeightKg == nil {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, m.MeasuredAt)
+		if err != nil {
+			continue
+		}
+		d := t.In(time.Local).Format(time.DateOnly)
+		if _, ok := daily[d]; !ok {
+			days = append(days, d)
+		}
+		daily[d] = *m.WeightKg
+	}
+	slices.Sort(days)
+	out := []avgPoint{}
+	for _, d := range days {
+		sum, n := 0.0, 0
+		for _, e := range days {
+			if e <= d && programme.DaysBetween(e, d) < 7 {
+				sum += daily[e]
+				n++
+			}
+		}
+		out = append(out, avgPoint{Date: d, WeightKg: round(sum/float64(n), 2)})
+	}
+	return out
+}
+
+func (s *Server) listBody(w http.ResponseWriter, r *http.Request) {
+	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+	if days <= 0 || days > 3650 {
+		days = 180
+	}
+	since := s.now().AddDate(0, 0, -days).Format(time.RFC3339)
+	// measured_at strings carry offsets, so compare on parsed time, not text.
+	all, err := s.store.ListBodyMetrics(r.Context(), "")
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	cut, _ := time.Parse(time.RFC3339, since)
+	ms := []store.BodyMetric{}
+	for _, m := range all {
+		if t, err := time.Parse(time.RFC3339, m.MeasuredAt); err == nil && !t.Before(cut) {
+			ms = append(ms, m)
+		}
+	}
+	slices.SortStableFunc(ms, func(a, b store.BodyMetric) int { return cmpTime(a.MeasuredAt, b.MeasuredAt) })
+	writeJSON(w, 200, map[string]any{"metrics": ms, "avg7": avg7(ms)})
+}
+
+func cmpTime(a, b string) int {
+	ta, _ := time.Parse(time.RFC3339, a)
+	tb, _ := time.Parse(time.RFC3339, b)
+	return ta.Compare(tb)
+}
+
+func (s *Server) postBody(w http.ResponseWriter, r *http.Request) {
+	var req bodyReq
+	if !readJSON(w, r, &req) {
+		return
+	}
+	m, msg := s.bodyMetric(req)
+	if msg != "" {
+		writeErr(w, 400, msg)
+		return
+	}
+	id, created, err := s.store.AddBodyMetric(r.Context(), m)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	saved, err := s.store.GetBodyMetric(r.Context(), id)
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	code := 201
+	if !created {
+		code = 200
+	}
+	writeJSON(w, code, saved)
+}
+
+func (s *Server) deleteBody(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.DeleteBodyMetric(r.Context(), id); notFound(err) {
+		writeErr(w, 404, "body metric not found")
+		return
+	} else if err != nil {
+		s.internal(w, err)
+		return
+	}
+	w.WriteHeader(204)
 }

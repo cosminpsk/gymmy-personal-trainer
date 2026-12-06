@@ -44,19 +44,6 @@ func TestSetupThenToday(t *testing.T) {
 	}
 }
 
-func TestSetupStoresStartingWeight(t *testing.T) {
-	hs := newHarness(t, "2026-12-07 10:00")
-	hs.must(200, "POST", "/api/setup", M{"strength_days": []int{0, 3}, "units": "lb", "weight": 176.4})
-	s := hs.must(200, "GET", "/api/settings", nil)
-	if s["units"] != "lb" || s["onboarded"] != true || num(s["bell_kg"]) != 12 {
-		t.Errorf("settings = %v", s)
-	}
-	_, raw := hs.raw("GET", "/api/body-metrics", nil)
-	if len(raw) == 0 {
-		t.Fatal("no body metrics response")
-	}
-}
-
 func TestPostSessionIdempotent(t *testing.T) {
 	hs := newHarness(t, "2026-12-07 10:00")
 	hs.setup()

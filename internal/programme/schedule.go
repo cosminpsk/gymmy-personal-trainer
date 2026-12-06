@@ -30,19 +30,19 @@ type Offer struct {
 // Weekday returns 0 for Monday … 6 for Sunday.
 func Weekday(date string) int { return (int(parseDate(date).Weekday()) + 6) % 7 }
 
-func addDays(date string, n int) string {
+func AddDays(date string, n int) string {
 	return parseDate(date).AddDate(0, 0, n).Format(time.DateOnly)
 }
 
 // WeekStart returns the Monday of date's week.
-func WeekStart(date string) string { return addDays(date, -Weekday(date)) }
+func WeekStart(date string) string { return AddDays(date, -Weekday(date)) }
 
 // Week lists Monday–Sunday of the week containing today.
 func Week(today string, sch Schedule, sessions []SessionResult) []WeekDay {
 	start := WeekStart(today)
 	out := make([]WeekDay, 7)
 	for i := range out {
-		d := WeekDay{Date: addDays(start, i), Weekday: i, Done: []string{}}
+		d := WeekDay{Date: AddDays(start, i), Weekday: i, Done: []string{}}
 		switch {
 		case slices.Contains(sch.StrengthDays, i):
 			d.Planned = "strength"
@@ -76,7 +76,7 @@ func StreakWeeks(today string, sch Schedule, sessions []SessionResult) int {
 	}
 	counts := perWeek(sessions)
 	n := 0
-	for w := addDays(WeekStart(today), -7); counts[w] >= target; w = addDays(w, -7) {
+	for w := AddDays(WeekStart(today), -7); counts[w] >= target; w = AddDays(w, -7) {
 		n++
 	}
 	if counts[WeekStart(today)] >= target {
@@ -97,7 +97,7 @@ func StepUpOffer(phase string, sch Schedule, lastChange, today string, sessions 
 	consistent := total > 0
 	counts := perWeek(sessions)
 	for i := 1; i <= 3; i++ {
-		if counts[addDays(WeekStart(today), -7*i)] < total {
+		if counts[AddDays(WeekStart(today), -7*i)] < total {
 			consistent = false
 		}
 	}
