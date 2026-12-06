@@ -148,7 +148,7 @@
         </div>
         <BarChart {bars} counts={barMode === 'sessions'} fmt={(v) => (barMode === 'sessions' ? String(v) : v >= 1000 ? `${v / 1000}t` : String(v))} label="{barMode === 'sessions' ? 'Sessions' : 'Kilograms moved'} per week" />
         <p class="muted small">
-          <span class="num tot">{progress.totals.sessions}</span> sessions and <span class="num tot">{fmtKg(progress.totals.volume_kg)}</span> moved in total.
+          <span class="num tot">{progress.totals.sessions}</span> session{progress.totals.sessions === 1 ? "" : "s"} and <span class="num tot">{fmtKg(progress.totals.volume_kg)}</span> moved in total.
           {#if progress.streak_weeks > 0}{progress.streak_weeks} week{progress.streak_weeks > 1 ? 's' : ''} on target in a row.{/if}
         </p>
       </section>

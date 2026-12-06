@@ -1,0 +1,17 @@
+[Unit]
+Description=Gymmy nightly SQLite snapshot
+
+[Service]
+Type=oneshot
+User=gymmy
+Group=gymmy
+StateDirectory=gymmy
+Environment=DB_PATH=/var/lib/gymmy/gymmy.db
+ExecStartPre=/bin/mkdir -p /var/lib/gymmy/backups
+ExecStart=/bin/sh -c '/usr/local/bin/gymmy -backup /var/lib/gymmy/backups/gymmy-$(date +%%F).db'
+# keep 30 days
+ExecStartPost=/usr/bin/find /var/lib/gymmy/backups -name 'gymmy-*.db' -mtime +30 -delete
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

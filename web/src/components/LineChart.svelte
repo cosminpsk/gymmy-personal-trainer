@@ -13,7 +13,7 @@
   const all = $derived([...dots, ...line])
   const xs = $derived(all.map((p) => day(p.date)))
   const x0 = $derived(Math.min(...xs))
-  const x1 = $derived(Math.max(...xs, x0 + 1))
+  const x1 = $derived(Math.max(...xs)) // equal to x0 when every reading is on one day: points sit in the middle
   const ticks = $derived(niceTicks(Math.min(...all.map((p) => p.value)), Math.max(...all.map((p) => p.value)), 4))
   const sx = $derived(scaleLinear([x0, x1], [pad.l, W - pad.r]))
   const sy = $derived(scaleLinear([ticks[0], ticks[ticks.length - 1]], [H - pad.b, pad.t]))
@@ -27,8 +27,12 @@
       <line x1={pad.l} x2={W - pad.r} y1={sy(t)} y2={sy(t)} class="grid" />
       <text x={pad.l - 6} y={sy(t)} class="ytick">{fmt(t)}</text>
     {/each}
-    <text x={pad.l} y={H - 6} class="xtick">{fmtDay(x0)}</text>
-    <text x={W - pad.r} y={H - 6} class="xtick end">{fmtDay(x1)}</text>
+    {#if x1 > x0}
+      <text x={pad.l} y={H - 6} class="xtick">{fmtDay(x0)}</text>
+      <text x={W - pad.r} y={H - 6} class="xtick end">{fmtDay(x1)}</text>
+    {:else}
+      <text x={sx(x0)} y={H - 6} class="xtick mid">{fmtDay(x0)}</text>
+    {/if}
     {#each dots as p, i (i)}
       <circle cx={sx(day(p.date))} cy={sy(p.value)} r="3.5" class="dot" />
     {/each}
@@ -58,6 +62,9 @@
   }
   .xtick.end {
     text-anchor: end;
+  }
+  .xtick.mid {
+    text-anchor: middle;
   }
   .dot {
     fill: var(--dust-2);
