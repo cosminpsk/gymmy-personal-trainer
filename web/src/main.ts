@@ -1,4 +1,5 @@
 import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/big-shoulders-display'
 import './app.css'
 import { mount } from 'svelte'
 import { registerSW } from 'virtual:pwa-register'
