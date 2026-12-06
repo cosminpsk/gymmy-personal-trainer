@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reach, type BodyGoal } from './ik3'
+import { armsReach, reach, type BodyGoal } from './ik3'
 import { segmentDirs, skeleton, type V3 } from './pose3d'
 
 const near = (a: V3, b: V3, tol = 1e-3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < tol
@@ -38,5 +38,17 @@ describe('reach', () => {
     const up = sub(s.wristR, s.elbowR), upper = sub(s.elbowR, s.shoulderR)
     const cos = (up[0] * upper[0] + up[1] * upper[1] + up[2] * upper[2]) / (Math.hypot(...up) * Math.hypot(...upper))
     expect(cos).toBeGreaterThan(0.999)
+  })
+})
+
+describe('armsReach', () => {
+  it('moves only the hands, keeping the body as posed (twist and roll included)', () => {
+    const body = { torso: 90, torsoRoll: -90, twist: -50, thighL: 0, shinL: -90, thighR: 0, shinR: -90, armL: 0, forearmL: 0, armR: 0, forearmR: 0 }
+    const to: V3 = [0.5, 0.1, -0.35]
+    const p = armsReach(body, { wristR: { to, pole: [0, 1, 0] } })
+    const s = skeleton(p), s0 = skeleton(body)
+    expect(near(s.wristR, to)).toBe(true)
+    expect(near(s.wristL, s0.wristL)).toBe(true)
+    expect(near(s.kneeL, s0.kneeL)).toBe(true)
   })
 })

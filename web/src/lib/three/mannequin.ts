@@ -318,6 +318,8 @@ function makeInstance(root: THREE.Object3D): Instance {
       case 'goblet':
       case 'horns':
         return w.addScaledVector(up, -0.07 * k)
+      case 'bottomUp':
+        return w.addScaledVector(up, 0.07 * k)
       case 'stack': {
         const s = hand === 'R' ? 'r' : 'l'
         const fore = h(s).sub(wp(B('lowerarm' + s))).normalize()

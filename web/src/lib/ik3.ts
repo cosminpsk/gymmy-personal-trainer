@@ -54,8 +54,44 @@ function joint(root: V3, target: V3, l1: number, l2: number, pole: V3): V3 {
   return add(root, add(scale(u, l1 * Math.cos(a)), scale(v, l1 * Math.sin(a))))
 }
 
+/** The whole-body turns that sit between rig angles and world directions. */
+type Turn = { yaw?: number; roll?: number; twist?: number }
+
+/** The axis pose3d rolls and twists about: the torso before roll and yaw. */
+function torsoAxisOf(torso: number, lean: number): V3 {
+  const t = (torso * Math.PI) / 180
+  return rotate([Math.sin(t), -Math.cos(t), 0], [1, 0, 0], -lean)
+}
+
+/** Sets an arm's or leg's two segments so its end reaches goal.to (pelvis at the origin). */
+function solveLimb(p: Record<string, number>, s: ReturnType<typeof skeleton>, name: 'L' | 'R', leg: boolean, goal: LimbGoal, turn: Turn, axis: V3) {
+  const side = name === 'L' ? -1 : 1
+  const root = leg ? s[`hip${name}`] : s[`shoulder${name}`]
+  const [l1, l2] = leg ? [SEG_LEN.thigh, SEG_LEN.shin] : [SEG_LEN.upper, SEG_LEN.fore]
+  const mid = joint(root, goal.to, l1, l2, goal.pole)
+  const end = add(mid, scale(unit(sub(goal.to, mid)), l2))
+  const [a1, o1] = angles(sub(mid, root), side, turn, axis, !leg)
+  const [a2, o2] = angles(sub(end, mid), side, turn, axis, !leg)
+  const [k1, k2] = leg ? ['thigh', 'shin'] : ['arm', 'forearm']
+  p[k1 + name] = a1
+  p[k1 + name + 'Out'] = o1
+  p[k2 + name] = a2
+  p[k2 + name + 'Out'] = o2
+}
+
+/** The pose with its hands moved to the goals (relative to the pelvis); the body is left as it is. */
+export function armsReach(pose: Pose, goals: { wristL?: LimbGoal; wristR?: LimbGoal }): Pose {
+  const s = skeleton(pose)
+  const p = { ...pose } as unknown as Record<string, number>
+  const turn: Turn = { yaw: pose.yaw, roll: pose.torsoRoll, twist: pose.twist }
+  const axis = torsoAxisOf(pose.torso, pose.torsoSide ?? 0)
+  if (goals.wristL) solveLimb(p, s, 'L', false, goals.wristL, turn, axis)
+  if (goals.wristR) solveLimb(p, s, 'R', false, goals.wristR, turn, axis)
+  return p as unknown as Pose
+}
+
 /** The rig angles (pitch, out) that make a segment point along world direction w. */
-function angles(w: V3, side: -1 | 1, g: BodyGoal, torsoAxis: V3, arm: boolean): [number, number] {
+function angles(w: V3, side: -1 | 1, g: Turn, torsoAxis: V3, arm: boolean): [number, number] {
   let v = rotate(unit(w), Y, -(g.yaw ?? 0))
   v = rotate(v, torsoAxis, -(g.roll ?? 0))
   if (arm) v = rotate(v, torsoAxis, -(g.twist ?? 0))
@@ -71,33 +107,15 @@ export function reach(g: BodyGoal): Pose {
     thighL: 0, shinL: 0, thighR: 0, shinR: 0, armL: 0, forearmL: 0, armR: 0, forearmR: 0,
   }
   const s = skeleton(body)
-  // The roll axis: the torso before roll and yaw (pose3d rolls about it, then yaws).
-  const lean = g.torsoSide ?? 0
-  const t = (g.torso * Math.PI) / 180
-  const torsoAxis = rotate([Math.sin(t), -Math.cos(t), 0], [1, 0, 0], -lean)
+  const axis = torsoAxisOf(g.torso, g.torsoSide ?? 0)
   const p = { ...body } as Record<string, number>
-  const limb = (name: 'L' | 'R', leg: boolean) => {
-    const side = name === 'L' ? -1 : 1
-    const root = leg ? s[`hip${name}`] : s[`shoulder${name}`]
-    const goal = leg ? g[`ankle${name}`] : g[`wrist${name}`]
-    const [l1, l2] = leg ? [SEG_LEN.thigh, SEG_LEN.shin] : [SEG_LEN.upper, SEG_LEN.fore]
-    const target = sub(goal.to, g.pelvis)
-    const mid = joint(root, target, l1, l2, goal.pole)
-    const end = add(mid, scale(unit(sub(target, mid)), l2))
-    const [a1, o1] = angles(sub(mid, root), side, g, torsoAxis, !leg)
-    const [a2, o2] = angles(sub(end, mid), side, g, torsoAxis, !leg)
-    const [k1, k2] = leg ? ['thigh', 'shin'] : ['arm', 'forearm']
-    p[k1 + name] = a1
-    p[k1 + name + 'Out'] = o1
-    p[k2 + name] = a2
-    p[k2 + name + 'Out'] = o2
-  }
-  limb('L', true)
-  limb('R', true)
-  limb('L', false)
-  limb('R', false)
+  const rel = (l: LimbGoal): LimbGoal => ({ to: sub(l.to, g.pelvis), pole: l.pole })
+  solveLimb(p, s, 'L', true, rel(g.ankleL), g, axis)
+  solveLimb(p, s, 'R', true, rel(g.ankleR), g, axis)
+  solveLimb(p, s, 'L', false, rel(g.wristL), g, axis)
+  solveLimb(p, s, 'R', false, rel(g.wristR), g, axis)
   for (const name of ['L', 'R'] as const) {
-    const [a, o] = angles(g[`toe${name}`], name === 'L' ? -1 : 1, g, torsoAxis, false)
+    const [a, o] = angles(g[`toe${name}`], name === 'L' ? -1 : 1, g, axis, false)
     p['foot' + name] = a + FOOT_TILT
     p['foot' + name + 'Out'] = o
   }

@@ -9,7 +9,10 @@ const ids = new Set(catalog.exercises.map((e) => e.id))
 const swap = (j: J3, side: 0 | 1): J3 => (side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j)
 
 describe('MOVES', () => {
-  it.todo('covers every catalog exercise')
+  it('covers every catalog exercise', () => {
+    const missing = [...ids].filter((id) => !moveFor(id))
+    expect(missing).toEqual([])
+  })
 
   it('only names catalog exercises, directly or through an alias', () => {
     for (const id of [...Object.keys(MOVES), ...Object.keys(MOVE_ALIASES)]) expect(ids.has(id), id).toBe(true)

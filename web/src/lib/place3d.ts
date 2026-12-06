@@ -71,6 +71,8 @@ export function bellCentre(style: Exclude<BellStyle, 'floor'>, hand: Hand, j: Re
     case 'goblet':
     case 'horns':
       return plus(w, [0, -0.07, 0]) // hands on the horns, the bell body just below them
+    case 'bottomUp':
+      return plus(w, [0, 0.07, 0]) // upside down: the bell body just above the hands
     case 'stack': {
       const fore = d[hand === 'R' ? 'forearmR' : 'forearmL']
       return plus(w, times(fore, 0.07)) // resting on the back of the forearm, past the wrist

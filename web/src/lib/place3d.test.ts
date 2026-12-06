@@ -53,6 +53,12 @@ describe('place3', () => {
     expect(second.bellHand).toBe('R')
     expect(Math.abs(second.bell![2] - second.joints.wristR[2])).toBeLessThan(0.05)
   })
+  it('holds a bottoms-up bell above the hands', () => {
+    const m: Move = { frames: [{ pose: { ...stand, armL: 20, forearmL: 150, armR: 20, forearmR: 150 }, hold: 1, move: 1, effort: 1 }], bell: { hand: 'both', style: 'bottomUp' } }
+    const p = place3(m, 0)
+    const mid = (p.joints.wristL[1] + p.joints.wristR[1]) / 2
+    expect(p.bell![1]).toBeGreaterThan(mid + 0.05)
+  })
   it('lets a frame hand the bell to the other hand', () => {
     const m: Move = {
       frames: [
