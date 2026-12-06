@@ -76,6 +76,7 @@ export interface Frame {
   effort: number // 0..1: how hard the worked muscles are working here
   bellHand?: Hand // hand the bell to another hand from this frame on (hand-to-hand moves)
   bellStyle?: BellStyle // how the bell is held from this frame on (clean: swing, then rack)
+  linear?: boolean // move to the next frame at an even pace (for frames generated along an already eased path)
 }
 
 // hang: below the hand; swing: carried out along the forearm; goblet/horns: held at the chest by the
@@ -126,7 +127,7 @@ export function sample(m: Move, t: number): { pose: Pose; effort: number; side: 
     }
     r -= f.hold
     if (r < f.move) {
-      const k = ease(r / f.move)
+      const k = f.linear ? r / f.move : ease(r / f.move)
       pose = lerpPose(f.pose, next.pose, k)
       effort = lerp(f.effort, next.effort, k)
       blend = k

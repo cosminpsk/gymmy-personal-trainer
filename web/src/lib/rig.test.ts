@@ -80,4 +80,13 @@ describe('peakTime', () => {
     expect(peakTime(flipped)).toBe(500 + 1000)
     expect(sample(flipped, peakTime(flipped)).effort).toBe(1)
   })
+  it('moves at an even pace through a linear frame', () => {
+    const m: Move = {
+      frames: [
+        { pose: stand, hold: 0, move: 1000, effort: 0, linear: true },
+        { pose: { ...stand, torso: 80 }, hold: 0, move: 1000, effort: 0 },
+      ],
+    }
+    expect(sample(m, 250).pose.torso).toBeCloseTo(155, 6) // a quarter of the way, no easing
+  })
 })
