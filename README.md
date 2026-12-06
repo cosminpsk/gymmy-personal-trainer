@@ -56,6 +56,43 @@ make build       # web + binary -> bin/gymmy
 
 Requires Go 1.27+, Node 24 and pnpm.
 
+## The 3D exercise figure
+
+Every exercise plays as a 3D mannequin with the working muscles glowing; drag to
+rotate, pinch or scroll to zoom. Devices without WebGL, or a model that fails to
+load, get the 2D body map instead. three.js sits in its own lazy chunk
+(`Figure3D-*.js`), so the first screen doesn't pay for it.
+
+- **Moves** live in `web/src/lib/moves/`, one file per family (hinge, squat, push,
+  pull, core, get-up, carry, mobility). A move is a list of keyframe poses in
+  `rig.ts` angles (0 down, 90 forward, 180 up) with hold and move times, effort, an
+  optional bell, and the joints that must stay on the floor (`grounded`) or not
+  slide (`planted`). Tempo and pause variants are aliases in `moves.ts`.
+- **Placement** (`place3d.ts`) stands the skeleton on the floor by its lowest point
+  and keeps the anchor joint still. `ik3.ts` builds poses from world-space hand and
+  foot targets for moves that are easier to describe that way (the get-ups, halos).
+- **`moves.test.ts`** checks every move on both sides: nothing below the floor,
+  grounded joints down, planted joints still, the bell in hand, and every catalog
+  exercise covered.
+
+### Contact sheet
+
+`web/dev/sheet.html` renders a grid of moves at chosen moments and camera angles,
+which is the quickest way to eyeball a new or changed move. With `make dev-web`
+running, open:
+
+```
+http://127.0.0.1:5173/dev/sheet.html?ids=goblet-squat,push-up&times=0,0.25,0.5,0.75&views=three,side&cell=240
+```
+
+- `ids`: exercise ids, comma separated.
+- `times`: fractions of the whole loop (both sides for per-side moves).
+- `views`: any of `front`, `three`, `side`, `back`, `top`.
+- `cell`: tile size in pixels.
+
+To save it as an image, screenshot the `#sheet` element once `window.done` is true
+(for example with Playwright).
+
 ## Deploy (on this Pi)
 
 ```sh
