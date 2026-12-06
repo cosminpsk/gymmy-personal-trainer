@@ -47,6 +47,19 @@ describe('lerpPose / mirror', () => {
     expect(m.armL).toBe(180)
     expect(m.armLs).toBe(0.6)
   })
+  it('swaps sideways angles and flips the signed whole-body angles', () => {
+    const m = mirror({ ...stand, armLOut: 40, thighROut: 10, torsoRoll: 20, torsoSide: 5, twist: 30, yaw: 15 })
+    expect(m.armROut).toBe(40)
+    expect(m.armLOut).toBeUndefined()
+    expect(m.thighLOut).toBe(10)
+    expect(m.torsoRoll).toBe(-20)
+    expect(m.torsoSide).toBe(-5)
+    expect(m.twist).toBe(-30)
+    expect(m.yaw).toBe(-15)
+  })
+  it('treats a missing sideways angle as 0', () => {
+    expect(lerpPose(stand, { ...stand, thighLOut: 40 }, 0.5).thighLOut).toBe(20)
+  })
 })
 
 const hinge: Move = {

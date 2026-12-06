@@ -21,6 +21,22 @@ export interface Pose {
   forearmR: number
   armLs?: number // 0..1: upper-arm foreshortening when it points toward/away from the viewer
   armRs?: number
+  // 3D only (see pose3d.ts). Whole-body angles; positive turns toward the figure's left.
+  torsoRoll?: number // roll about the body's long axis (side plank, get-up)
+  torsoSide?: number // lean the torso sideways
+  twist?: number // upper body turned against the hips
+  yaw?: number // the whole figure turned about vertical
+  // How far a segment swings out of the side plane toward its own side (negative: across the body).
+  thighLOut?: number
+  shinLOut?: number
+  footLOut?: number
+  thighROut?: number
+  shinROut?: number
+  footROut?: number
+  armLOut?: number
+  forearmLOut?: number
+  armROut?: number
+  forearmROut?: number
 }
 
 export const JOINTS = [
@@ -74,20 +90,23 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   const fallback = (p: Pose, k: keyof Pose): number => {
     if (k === 'footL') return p.shinL + 90
     if (k === 'footR') return p.shinR + 90
-    if (k === 'head') return 0
-    return 1 // arm scales
+    if (k === 'armLs' || k === 'armRs') return 1
+    return 0 // head, sideways and whole-body angles
   }
   for (const k of keys) out[k] = lerp(a[k] ?? fallback(a, k), b[k] ?? fallback(b, k), t)
   return out as unknown as Pose
 }
 
-const swapKey = (k: string) => (k.endsWith('L') ? k.slice(0, -1) + 'R' : k.endsWith('R') ? k.slice(0, -1) + 'L' : k)
-const swapLs = (k: string) => k.replace(/([LR])s$/, (_, s) => (s === 'L' ? 'Rs' : 'Ls'))
+const swapKey = (k: string) => k.replace(/([LR])(s|Out)?$/, (_, side: string, rest = '') => (side === 'L' ? 'R' : 'L') + rest)
+const SIGNED = new Set(['torsoRoll', 'torsoSide', 'twist', 'yaw'])
 
 /** The same pose with near and far limbs swapped (the other side). */
 export function mirror(p: Pose): Pose {
   const out = {} as Record<string, number>
-  for (const [k, v] of Object.entries(p)) out[/[LR]s$/.test(k) ? swapLs(k) : swapKey(k)] = v as number
+  for (const [k, v] of Object.entries(p)) {
+    if (SIGNED.has(k)) out[k] = -(v as number)
+    else out[swapKey(k)] = v as number
+  }
   return out as unknown as Pose
 }
 
