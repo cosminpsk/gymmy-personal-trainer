@@ -14,6 +14,7 @@ export interface WarmupItem { exercise_id: string; prescription: string }
 export interface Catalog {
   muscles: Muscle[]; exercises: Exercise[]; warmup: WarmupItem[]
   phases: { id: string; name: string }[]
+  finishers: { id: string; name: string }[]
 }
 
 export interface PlannedExercise {

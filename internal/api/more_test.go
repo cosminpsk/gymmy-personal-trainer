@@ -230,3 +230,23 @@ func TestExportCSV(t *testing.T) {
 		t.Errorf("body.csv = %d %q", code, raw)
 	}
 }
+
+func TestListSessionsCursorKeepsSameDaySessions(t *testing.T) {
+	hs := newHarness(t, "2026-12-09 10:00")
+	hs.setup()
+	postSimple(hs, "a", "2026-12-07", setOf("kb-deadlift", "reps", false, 12, 8))
+	postSimple(hs, "b", "2026-12-08", setOf("kb-deadlift", "reps", false, 12, 8))
+	postSimple(hs, "c", "2026-12-08", setOf("kb-deadlift", "reps", false, 12, 8))
+	page1 := hs.must(200, "GET", "/api/sessions?limit=2", nil)["sessions"].([]any)
+	if len(page1) != 2 {
+		t.Fatalf("page1 = %v", page1)
+	}
+	last := page1[1].(M)
+	page2 := hs.must(200, "GET", "/api/sessions?limit=2&before_id="+str(last["id"]), nil)["sessions"].([]any)
+	if len(page2) != 1 || page2[0].(M)["date"] != "2026-12-07" {
+		t.Errorf("page2 = %v", page2)
+	}
+	if code, _ := hs.do("GET", "/api/sessions?before_id=x", nil); code != 400 {
+		t.Errorf("bad before_id = %d", code)
+	}
+}

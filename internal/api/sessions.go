@@ -201,12 +201,31 @@ func (s *Server) listSessions(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "before must be YYYY-MM-DD")
 		return
 	}
+	// before_id is the cursor for "load more": the id of the last session
+	// already shown. Sessions on the same date as it are still returned.
+	var beforeID int64
+	if v := r.URL.Query().Get("before_id"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n <= 0 {
+			writeErr(w, 400, "before_id must be a session id")
+			return
+		}
+		beforeID = n
+	}
 	all, err := s.store.AllSessions(r.Context())
 	if err != nil {
 		s.internal(w, err)
 		return
 	}
 	slices.Reverse(all)
+	if beforeID != 0 {
+		i := slices.IndexFunc(all, func(x store.Session) bool { return x.ID == beforeID })
+		if i < 0 {
+			writeErr(w, 404, "session not found")
+			return
+		}
+		all = all[i+1:]
+	}
 	out := []sessionSummary{}
 	for _, x := range all {
 		if before != "" && x.Date >= before {

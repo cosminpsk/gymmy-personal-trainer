@@ -52,7 +52,7 @@
     <section>
       <h2>Next time</h2>
       <ul class="next">
-        {#each ups as c (c.exercise_id)}
+        {#each ups as c, i (i)}
           <li>
             <Icon name="arrow-up" size={18} />
             {#if c.mastered && c.next_exercise_id}

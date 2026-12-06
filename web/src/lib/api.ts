@@ -38,8 +38,8 @@ export const setup = (body: { strength_days: number[]; units: 'kg' | 'lb'; weigh
   request<Settings>('POST', '/api/setup', body)
 export const getCatalog = () => request<Catalog>('GET', '/api/catalog')
 export const postSession = (p: SessionPayload) => request<SessionSaved>('POST', '/api/sessions', p)
-export const listSessions = (before?: string) =>
-  request<{ sessions: SessionSummary[] }>('GET', '/api/sessions' + (before ? `?before=${before}` : ''))
+export const listSessions = (beforeId?: number) =>
+  request<{ sessions: SessionSummary[] }>('GET', '/api/sessions' + (beforeId ? `?before_id=${beforeId}` : ''))
 export const getSession = (id: number) => request<SessionDetail>('GET', `/api/sessions/${id}`)
 export const deleteSession = (id: number) => request<void>('DELETE', `/api/sessions/${id}`)
 export const phaseAction = (action: 'advance' | 'repeat' | 'early') => request<{ phase: string }>('POST', '/api/phase', { action })
