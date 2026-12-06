@@ -1,7 +1,6 @@
 <script lang="ts">
-  import BodyMap from '../components/BodyMap.svelte'
+  import ExerciseVisual from '../components/ExerciseVisual.svelte'
   import Icon from '../components/Icon.svelte'
-  import { fromExercise } from '../lib/muscles'
   import { app } from '../lib/state.svelte'
 
   let { id, showBack = true }: { id: string; showBack?: boolean } = $props()
@@ -36,7 +35,7 @@
       {/if}
     </header>
 
-    <div class="map"><BodyMap intensities={fromExercise(ex)} size="lg" /></div>
+    <div class="map"><ExerciseVisual {ex} size="lg" /></div>
     <dl class="works">
       <div><dt><span class="sw primary"></span>Works</dt><dd>{names(ex.primary)}</dd></div>
       {#if ex.secondary.length}<div><dt><span class="sw secondary"></span>Also helps</dt><dd>{names(ex.secondary)}</dd></div>{/if}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BodyMap from '../components/BodyMap.svelte'
+  import ExerciseVisual from '../components/ExerciseVisual.svelte'
   import Icon from '../components/Icon.svelte'
   import IntervalTimer from '../components/IntervalTimer.svelte'
   import RatingPicker from '../components/RatingPicker.svelte'
@@ -8,7 +8,6 @@
   import WorkoutSummary from '../components/WorkoutSummary.svelte'
   import { moveOn } from '../lib/controls'
   import { fmtDuration, fmtTarget } from '../lib/format'
-  import { fromExercise } from '../lib/muscles'
   import { player } from '../lib/player.svelte'
   import { go } from '../lib/router.svelte'
   import { app } from '../lib/state.svelte'
@@ -121,7 +120,7 @@
       {:else if a.step.kind === 'exercise' && planned && ex}
         <div class="two">
           <section class="look">
-            <BodyMap intensities={fromExercise(ex)} size="md" />
+            <ExerciseVisual {ex} />
             <button class="btn ghost block how-toggle" aria-expanded={showHow} onclick={() => (showHow = !showHow)}>
               <Icon name="info" size={18} />How to do it<Icon name="chevron-down" size={18} />
             </button>
