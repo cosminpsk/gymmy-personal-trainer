@@ -51,7 +51,7 @@ wonder "what do I do today?" or "am I doing this right?".
 
 ## Constraints
 
-- Hardware: Raspberry Pi 5, arm64, Go 1.26 installed (`go version`), pnpm + Node 24
+- Hardware: Raspberry Pi 5, arm64, Go 1.26 installed, Go 1.27.1 toolchain auto-fetched (as Household Expenses does), pnpm + Node 24
   available, Bluetooth controller present and powered.
 - Network: node is tagged `tag:home-server` and already hosts Tailscale Services
   (`svc:expenses`, `svc:meter-tracking`, …). New service `svc:gymmy`, HTTPS 443 →
@@ -260,7 +260,7 @@ completed end to end in a browser.
 - Dates in the Pi's local time zone (America/New_York).
 - Works on both iPhone and Android: screen Wake Lock during a workout, rest timer
   beeps via Web Audio (started from a tap) and vibrates where supported.
-- Go module targets the installed Go 1.26 toolchain.
+- Go module uses the same `go 1.27.1` directive as Household Expenses (fetched automatically by GOTOOLCHAIN=auto).
 
 ## Left to the builder
 
