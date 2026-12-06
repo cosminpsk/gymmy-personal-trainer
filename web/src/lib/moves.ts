@@ -11,6 +11,7 @@ import { PUSH } from './moves/push'
 import { PULL } from './moves/pull'
 import { CORE } from './moves/core'
 import { GETUP } from './moves/getup'
+import { CARRY } from './moves/carry'
 
 export { FEET, lying, stand }
 
@@ -21,6 +22,7 @@ export const MOVES: Record<string, Move> = {
   ...PULL,
   ...CORE,
   ...GETUP,
+  ...CARRY,
   // Hips back with a flat back until the bell nearly touches the floor, then
   // drive the floor away and stand tall.
   'kb-deadlift': {
@@ -83,19 +85,6 @@ export const MOVES: Record<string, Move> = {
         move: 1200,
         effort: 1,
       },
-    ],
-  },
-
-  // Walk tall with the bell in one hand; don't lean toward it.
-  'suitcase-carry': {
-    perSide: true,
-    cyclesPerSide: 3,
-    bell: { hand: 'L', style: 'hang' },
-    frames: [
-      { pose: { ...stand, thighL: 20, shinL: 20, footL: 105, thighR: -15, shinR: -30, footR: 75, armR: 18, forearmR: 30 }, hold: 0, move: 420, effort: 1 },
-      { pose: { ...stand, thighR: 18, shinR: -30, footR: 70, forearmR: 8 }, hold: 0, move: 420, effort: 1 },
-      { pose: { ...stand, thighR: 20, shinR: 20, footR: 105, thighL: -15, shinL: -30, footL: 75, armR: -15, forearmR: -8 }, hold: 0, move: 420, effort: 1 },
-      { pose: { ...stand, thighL: 18, shinL: -30, footL: 70, forearmR: 8 }, hold: 0, move: 420, effort: 1 },
     ],
   },
 
