@@ -1,6 +1,6 @@
 # Gymmy — kettlebell personal trainer: design
 
-Date: 2026-12-06 · Status: draft for approval
+Date: 2026-12-06 · Status: approved
 
 ## Intent
 
@@ -180,6 +180,15 @@ swing intervals / EMOMs) → **summary** (what you did, what goes up next time).
    kg), rest-timer sound, export CSV, reload app.
 6. **First run** — 3 quick steps: training days, units, optional starting weight;
    then a short "how the programme works" card.
+
+**Mobile first (owner's requirement): phone and tablet.** Design for a phone in
+portrait first (≥ 360 px wide, bottom tab bar, big thumb-reachable controls: set
+chips and Start/Done ≥ 48 px, readable at arm's length on the floor), then adapt for
+tablets (portrait and landscape, ~768–1366 px): two-pane layouts where they help —
+workout player with muscle map + how-to beside the set logger, library list beside
+detail, progress charts in a grid — and a side rail instead of the bottom bar in
+landscape. Safe-area insets, no hover-only interactions, no horizontal scroll.
+Desktop just gets the tablet layout.
 
 Visual direction: dark, energetic, the repo's existing red (`#e11d48`) as accent and
 for primary muscles; reuse the existing `assets/icon.svg` "GP" icon for PWA icons.
