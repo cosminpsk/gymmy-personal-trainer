@@ -140,3 +140,9 @@ export function skeleton(p: Pose): Record<J3, V3> {
   const [elbowR, wristR] = arm(shoulderR, d.armR, d.forearmR)
   return { pelvis, hipL, hipR, chest, shoulderL, shoulderR, head, kneeL, ankleL, heelL, toeL, kneeR, ankleR, heelR, toeR, elbowL, wristL, elbowR, wristR }
 }
+
+/** Unit vectors along the hip and shoulder lines, pointing to the figure's left. */
+export function bodyAxes(p: Pose): { hipLeft: V3; shoulderLeft: V3 } {
+  const { hipOff, shoulderOff } = frame(p)
+  return { hipLeft: scale(hipOff, 1 / SEG_LEN.hipHalf), shoulderLeft: scale(shoulderOff, 1 / SEG_LEN.shoulderHalf) }
+}

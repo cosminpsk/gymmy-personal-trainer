@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { segmentDirs, skeleton, type V3 } from './pose3d'
+import { bodyAxes, segmentDirs, skeleton, type V3 } from './pose3d'
 import type { Pose } from './rig'
 
 const stand: Pose = {
@@ -53,5 +53,17 @@ describe('skeleton', () => {
   it('rolls the body about its long axis: face down, roll 90 lifts the left shoulder', () => {
     const s = skeleton({ ...stand, torso: 90, torsoRoll: 90 })
     expect(s.shoulderL[1]).toBeGreaterThan(s.shoulderR[1] + 0.2)
+  })
+})
+
+describe('bodyAxes', () => {
+  it('gives the hip and shoulder lines pointing to the left', () => {
+    close(bodyAxes(stand).hipLeft, [0, 0, -1])
+    close(bodyAxes(stand).shoulderLeft, [0, 0, -1])
+  })
+  it('turns the shoulder line with the twist, but not the hips', () => {
+    const a = bodyAxes({ ...stand, twist: 90 })
+    close(a.shoulderLeft, [-1, 0, 0])
+    close(a.hipLeft, [0, 0, -1])
   })
 })

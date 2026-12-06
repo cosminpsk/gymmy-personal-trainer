@@ -140,6 +140,9 @@
           <p class="muted small">Not medical advice. Stop if anything hurts beyond normal muscle effort.</p>
         </div>
       </details>
+      <p class="muted small credit">
+        Mannequin: <a href="https://github.com/gdquest-demos/godot-3d-mannequin" target="_blank" rel="noopener">GDQuest and contributors</a>, CC-BY 4.0
+      </p>
     </section>
   </div>
 </main>

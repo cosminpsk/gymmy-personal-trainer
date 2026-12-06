@@ -1,0 +1,295 @@
+// Poses the GDQuest mannequin from a move: every frame the skeleton goes back
+// to its rest pose, each bone is turned to point where pose3d says, the hip
+// and shoulder lines are rolled to match, and the figure is stood on the floor
+// with its anchor joint where it started.
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
+import { BODY_MESH, makePainter } from './muscleZones'
+import { bodyAxes, segmentDirs, type J3, type V3 } from '../pose3d'
+import { place3 } from '../place3d'
+import { mirror, type Move } from '../rig'
+
+// Mannequin bone names for each stick joint (used to anchor the figure).
+const BONE: Record<J3, string> = {
+  pelvis: 'pelvis', hipL: 'thighl', hipR: 'thighr', chest: 'spine_02', shoulderL: 'upperarml', shoulderR: 'upperarmr', head: 'head',
+  kneeL: 'calfl', ankleL: 'footl', heelL: 'footl', toeL: 'balll', kneeR: 'calfr', ankleR: 'footr', heelR: 'footr', toeR: 'ballr',
+  elbowL: 'lowerarml', wristL: 'handl', elbowR: 'lowerarmr', wristR: 'handr',
+}
+
+/** Height of the figure the move data is written for (pose3d's SEG_LEN). */
+const DATA_HEIGHT = 1.75
+
+export interface Instance {
+  root: THREE.Object3D
+  bell: THREE.Object3D
+  props: THREE.Group
+  height: number
+  /** Body-frame vector (x forward, y up, z right) to world. */
+  toWorld(v: V3): V3
+  /** Unit vectors: where the figure faces and its left, in world. */
+  facing: { fwd: THREE.Vector3; left: THREE.Vector3 }
+  pose(m: Move, t: number, intensities: Record<string, number>, muscles: boolean): { effort: number; side: 0 | 1 }
+  /** Lowest point of the posed body above the floor (≈ 0 once posed). */
+  lowest(): number
+  dispose(): void
+}
+
+export interface Mannequin {
+  instance(): Instance
+}
+
+let cached: Promise<Mannequin> | null = null
+
+/** Loads and parses the model; a URL is fetched once and shared. */
+export function loadMannequin(source: string | ArrayBuffer = '/models/mannequin.glb'): Promise<Mannequin> {
+  if (typeof source !== 'string') return build(new GLTFLoader().parseAsync(source, ''))
+  if (!cached) {
+    cached = build(new GLTFLoader().loadAsync(source))
+    cached.catch(() => (cached = null)) // let a later visit retry
+  }
+  return cached
+}
+
+async function build(gltfP: Promise<{ scene: THREE.Group }>): Promise<Mannequin> {
+  const gltf = await gltfP
+  return { instance: () => makeInstance(SkeletonUtils.clone(gltf.scene)) }
+}
+
+const v3 = () => new THREE.Vector3()
+const wp = (o: THREE.Object3D) => o.getWorldPosition(v3())
+
+function makeInstance(root: THREE.Object3D): Instance {
+  const B = (n: string) => root.getObjectByName(n)!
+  root.updateMatrixWorld(true)
+  const rest: [THREE.Object3D, THREE.Vector3, THREE.Quaternion][] = []
+  root.traverse((o) => rest.push([o, o.position.clone(), o.quaternion.clone()]))
+
+  const meshes: THREE.SkinnedMesh[] = []
+  root.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) {
+      const m = o as THREE.SkinnedMesh
+      m.castShadow = true
+      m.frustumCulled = false
+      meshes.push(m)
+    }
+  })
+  const body = root.getObjectByName(BODY_MESH) as THREE.SkinnedMesh
+  body.geometry = body.geometry.clone() // each instance paints its own colours
+  const paint = makePainter(body)
+
+  // The figure's own frame in its rest pose.
+  const up = new THREE.Vector3(0, 1, 0)
+  const left = wp(B('thighl')).sub(wp(B('thighr'))).setY(0).normalize()
+  const fwd = v3().crossVectors(up, left.clone().negate()).normalize()
+  if (fwd.dot(wp(B('balll')).sub(wp(B('footl')))) < 0) fwd.negate()
+  left.crossVectors(up, fwd).normalize()
+  const right = left.clone().negate()
+  const toWorld = (v: V3): V3 => {
+    const w = v3().addScaledVector(fwd, v[0]).addScaledVector(up, v[1]).addScaledVector(right, v[2])
+    return [w.x, w.y, w.z]
+  }
+  const W = (v: V3) => new THREE.Vector3(...toWorld(v))
+
+  // Rest height, feet on the floor.
+  const sampleIdx = (m: THREE.SkinnedMesh) => {
+    const n = m.geometry.attributes.position.count
+    const step = n > 500 ? 8 : 1
+    return Array.from({ length: Math.ceil(n / step) }, (_, i) => i * step)
+  }
+  const samples = meshes.map((m) => [m, sampleIdx(m)] as const)
+  const tmp = v3()
+  const lowestY = () => {
+    let low = Infinity, high = -Infinity
+    for (const [m, idx] of samples) {
+      for (const i of idx) {
+        m.getVertexPosition(i, tmp)
+        tmp.applyMatrix4(m.matrixWorld)
+        if (tmp.y < low) low = tmp.y
+        if (tmp.y > high) high = tmp.y
+      }
+    }
+    return { low, high }
+  }
+  const restSpan = lowestY()
+  const height = restSpan.high - restSpan.low
+  const k = height / DATA_HEIGHT // data metres → model metres
+
+  const bell = makeBell(k)
+  const props = new THREE.Group() // world-space props: add to the scene beside root and bell
+
+  // Point a bone's child along dir (world); then roll it about that line so
+  // its own left/right line (from rightRef to leftRef) matches `lat`.
+  const q = new THREE.Quaternion(), wq = new THREE.Quaternion(), pq = new THREE.Quaternion()
+  const aim = (bone: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3, lat?: { leftRef: THREE.Object3D; rightRef: THREE.Object3D; want: THREE.Vector3 }) => {
+    bone.updateWorldMatrix(true, false)
+    const cur = wp(child).sub(wp(bone)).normalize()
+    q.setFromUnitVectors(cur, dir.clone().normalize())
+    bone.getWorldQuaternion(wq)
+    bone.parent!.getWorldQuaternion(pq)
+    bone.quaternion.copy(pq.clone().invert().multiply(q.clone().multiply(wq)))
+    bone.updateMatrixWorld(true)
+    if (lat) {
+      const axis = dir.clone().normalize()
+      const flat = (v: THREE.Vector3) => v.addScaledVector(axis, -v.dot(axis)).normalize()
+      const have = flat(wp(lat.leftRef).sub(wp(lat.rightRef)))
+      const want = flat(lat.want.clone())
+      if (have.lengthSq() < 0.5 || want.lengthSq() < 0.5) return
+      const angle = Math.atan2(v3().crossVectors(have, want).dot(axis), have.dot(want))
+      q.setFromAxisAngle(axis, angle)
+      bone.getWorldQuaternion(wq)
+      bone.quaternion.copy(pq.clone().invert().multiply(q.clone().multiply(wq)))
+      bone.updateMatrixWorld(true)
+    }
+  }
+
+  const refs = new WeakMap<Move, [THREE.Vector3 | null, THREE.Vector3 | null]>()
+  let current: Move | null = null
+
+  function shape(m: Move, t: number) {
+    for (const [o, p, qq] of rest) {
+      o.position.copy(p)
+      o.quaternion.copy(qq)
+    }
+    root.updateMatrixWorld(true)
+    const placed = place3(m, t)
+    const d = segmentDirs(placed.pose)
+    const ax = bodyAxes(placed.pose)
+    const torso = W(d.torso)
+    aim(B('pelvis'), B('spine_01'), torso, { leftRef: B('thighl'), rightRef: B('thighr'), want: W(ax.hipLeft) })
+    aim(B('spine_01'), B('spine_02'), torso)
+    aim(B('spine_02'), B('neck_01'), torso, { leftRef: B('upperarml'), rightRef: B('upperarmr'), want: W(ax.shoulderLeft) })
+    aim(B('neck_01'), B('head'), W(d.neck))
+    for (const s of ['l', 'r'] as const) {
+      const S = s === 'l' ? 'L' : 'R'
+      aim(B('upperarm' + s), B('lowerarm' + s), W(d[`arm${S}`]))
+      aim(B('lowerarm' + s), B('hand' + s), W(d[`forearm${S}`]))
+      aim(B('thigh' + s), B('calf' + s), W(d[`thigh${S}`]))
+      aim(B('calf' + s), B('foot' + s), W(d[`shin${S}`]))
+      aim(B('foot' + s), B('ball' + s), W(d[`foot${S}`]))
+    }
+    return placed
+  }
+
+  function anchorRef(m: Move, side: 0 | 1): THREE.Vector3 {
+    let r = refs.get(m)
+    if (!r) refs.set(m, (r = [null, null]))
+    if (!r[side]) {
+      // Pose the move's first frame on this side and remember where the anchor sat.
+      const first: Move = { ...m, perSide: false, frames: [{ ...m.frames[0], pose: side ? mirror(m.frames[0].pose) : m.frames[0].pose, hold: 1, move: 0 }] }
+      root.position.set(0, 0, 0)
+      shape(first, 0)
+      r[side] = wp(B(BONE[anchorJoint(m, side)]))
+    }
+    return r[side]!
+  }
+
+  function pose(m: Move, t: number, intensities: Record<string, number>, muscles: boolean) {
+    if (m !== current) {
+      current = m
+      buildProps(props, m, k)
+    }
+    const side = place3(m, t).side
+    const ref = anchorRef(m, side)
+    root.position.set(0, 0, 0)
+    const placed = shape(m, t)
+    const a = wp(B(BONE[anchorJoint(m, side)]))
+    root.position.x += ref.x - a.x
+    root.position.z += ref.z - a.z
+    root.updateMatrixWorld(true)
+    root.position.y -= lowestY().low
+    root.updateMatrixWorld(true)
+
+    paint(muscles ? intensities : {}, placed.effort)
+
+    bell.visible = !!m.bell
+    if (m.bell && placed.bellHand) {
+      bell.position.copy(bellCentre(m.bell.style, placed.bellHand))
+      bell.rotation.set(0, Math.atan2(fwd.x, fwd.z) + Math.PI / 2, 0)
+    }
+    // Props sit relative to where the anchor rests, in the figure's own frame.
+    props.position.set(ref.x, 0, ref.z)
+    return { effort: placed.effort, side: placed.side }
+  }
+
+  return {
+    root,
+    bell,
+    props,
+    height,
+    toWorld,
+    facing: { fwd, left },
+    pose,
+    lowest: () => lowestY().low,
+    dispose() {
+      body.geometry.dispose()
+      ;(body.material as THREE.Material).dispose()
+      bell.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
+      props.clear()
+    },
+  }
+
+  function bellCentre(style: NonNullable<Move['bell']>['style'], hand: 'L' | 'R' | 'both'): THREE.Vector3 {
+    const h = (s: 'l' | 'r') => wp(B('hand' + s))
+    const w = hand === 'both' ? h('l').add(h('r')).multiplyScalar(0.5) : h(hand === 'L' ? 'l' : 'r')
+    switch (style) {
+      case 'hang':
+        return w.addScaledVector(up, -0.17 * k)
+      case 'goblet':
+      case 'horns':
+        return w.addScaledVector(up, -0.07 * k)
+      case 'stack': {
+        const s = hand === 'R' ? 'r' : 'l'
+        const fore = h(s).sub(wp(B('lowerarm' + s))).normalize()
+        return w.addScaledVector(fore, 0.07 * k)
+      }
+      case 'rack': {
+        const s = hand === 'R' ? 'r' : 'l'
+        const out = wp(B('upperarm' + s)).sub(wp(B('upperarm' + (s === 'l' ? 'r' : 'l')))).normalize()
+        return w.addScaledVector(out, 0.08 * k).addScaledVector(up, -0.04 * k)
+      }
+    }
+  }
+
+  function buildProps(group: THREE.Group, m: Move, s: number) {
+    group.clear()
+    const mat = new THREE.MeshStandardMaterial({ color: '#3a4350', roughness: 0.85 })
+    if (m.box) {
+      const w = m.box.w ?? 0.35
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w * s, m.box.h * s, 0.45 * s), mat)
+      box.castShadow = box.receiveShadow = true
+      const c = v3().addScaledVector(fwd, m.box.x * s)
+      box.position.set(c.x, (m.box.h * s) / 2, c.z)
+      box.rotation.y = Math.atan2(fwd.x, fwd.z)
+      group.add(box)
+    }
+    if (m.wall) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2 * s, 1.6 * s, 0.06 * s), mat)
+      wall.receiveShadow = true
+      const c = v3().addScaledVector(fwd, m.wall.x * s)
+      wall.position.set(c.x, 0.8 * s, c.z)
+      wall.rotation.y = Math.atan2(fwd.x, fwd.z) + Math.PI / 2
+      group.add(wall)
+    }
+  }
+}
+
+const anchorJoint = (m: Move, side: 0 | 1): J3 => {
+  const j = m.anchor3 ?? 'pelvis'
+  return side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j
+}
+
+function makeBell(k: number): THREE.Group {
+  const g = new THREE.Group()
+  const mat = new THREE.MeshStandardMaterial({ color: '#2a2d31', roughness: 0.45, metalness: 0.6 })
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.105 * k, 32, 20), mat)
+  body.scale.y = 0.95
+  body.castShadow = true
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.065 * k, 0.016 * k, 12, 32, Math.PI * 1.25), mat)
+  handle.rotation.z = -Math.PI * 0.125
+  handle.position.y = 0.08 * k
+  handle.castShadow = true
+  g.add(body, handle)
+  g.visible = false
+  return g
+}
