@@ -10,11 +10,11 @@
   import { fromExercise } from '../lib/muscles'
   import type { Exercise } from '../lib/types'
   import BodyMap from './BodyMap.svelte'
-  import MoveFigure from './MoveFigure.svelte'
 
   let { ex, size = 'md' }: { ex: Exercise; size?: 'sm' | 'md' | 'lg' } = $props()
 
-  const move = $derived(MOVES[ex.id])
+  // The 3D figure arrives in the next step; until then every exercise shows the map.
+  const move = $derived(undefined as undefined | (typeof MOVES)[string])
   const muscles = $derived(fromExercise(ex))
 </script>
 
@@ -24,7 +24,7 @@
     <button class="chip" aria-pressed={view === 'muscles'} onclick={() => (view = 'muscles')}>Muscles</button>
   </div>
   {#if view === 'movement'}
-    {#key ex.id}<MoveFigure {move} intensities={muscles} label={ex.name} />{/key}
+    <BodyMap intensities={muscles} {size} />
   {:else}
     <BodyMap intensities={muscles} {size} />
   {/if}

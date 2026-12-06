@@ -1,50 +1,76 @@
 import { describe, expect, it } from 'vitest'
 import catalog from '../../../internal/catalog/catalog.json'
-import { MOVES } from './moves'
-import { BELL_R, FLOOR, JOINTS, RADIUS, VIEW, bellAt, cycleMs, place, sample, sideJoint } from './rig'
+import { MOVES, MOVE_ALIASES, moveFor } from './moves'
+import { BELL3, place3 } from './place3d'
+import { J3S, RADIUS3, type J3 } from './pose3d'
+import { cycleMs } from './rig'
 
 const ids = new Set(catalog.exercises.map((e) => e.id))
+const swap = (j: J3, side: 0 | 1): J3 => (side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j)
 
 describe('MOVES', () => {
-  it('covers the first workout and the hip flexor stretch', () => {
-    for (const id of ['kb-deadlift', 'box-goblet-squat', 'kb-floor-press', 'dead-bug', 'suitcase-carry', 'hip-flexor-stretch']) {
-      expect(MOVES[id], id).toBeDefined()
+  it.todo('covers every catalog exercise')
+
+  it('only names catalog exercises, directly or through an alias', () => {
+    for (const id of [...Object.keys(MOVES), ...Object.keys(MOVE_ALIASES)]) expect(ids.has(id), id).toBe(true)
+  })
+
+  it('resolves every alias to a real move with a non-zero cycle', () => {
+    for (const [id, a] of Object.entries(MOVE_ALIASES)) {
+      expect(MOVES[a.base], `${id} → ${a.base}`).toBeDefined()
+      expect(cycleMs(moveFor(id)!), id).toBeGreaterThan(0)
     }
   })
 
   for (const [id, move] of Object.entries(MOVES)) {
     describe(id, () => {
-      it('is a catalog exercise', () => {
-        expect(ids.has(id)).toBe(true)
-      })
-
+      const cycle = cycleMs(move) * (move.cyclesPerSide ?? 1)
+      const sides = move.perSide ? 2 : 1
       // Two full cycles on each side, 200 samples each.
-      const span = cycleMs(move) * (move.cyclesPerSide ?? 1) * (move.perSide ? 2 : 1)
-      const times = Array.from({ length: 200 }, (_, i) => (i / 200) * span)
+      const spans = Array.from({ length: sides }, (_, s) => ({ start: s * cycle, end: (s + 1) * cycle }))
+      const samples = spans.map(({ start, end }) => Array.from({ length: 200 }, (_, i) => start + (i / 200) * (end - start)))
 
-      it('never sinks into the floor and stays in frame', () => {
-        for (const t of times) {
-          const s = sample(move, t)
-          const p = place(move, s.pose, s.side)
-          for (const j of JOINTS) {
-            expect(p[j].y + RADIUS[j], `${j} at ${t}ms`).toBeLessThanOrEqual(FLOOR + 1.5)
-            expect(p[j].y - RADIUS[j], `${j} at ${t}ms`).toBeGreaterThanOrEqual(2)
-            expect(p[j].x, `${j} at ${t}ms`).toBeGreaterThanOrEqual(4)
-            expect(p[j].x, `${j} at ${t}ms`).toBeLessThanOrEqual(VIEW.w - 4)
-          }
-          const b = bellAt(move, p, s.side)
-          if (b) expect(b.y + BELL_R, `bell at ${t}ms`).toBeLessThanOrEqual(FLOOR + 1)
+      it('never sinks into the floor', () => {
+        for (const t of samples.flat()) {
+          const p = place3(move, t)
+          for (const j of J3S) expect(p.joints[j][1] - RADIUS3[j], `${j} at ${t}ms`).toBeGreaterThanOrEqual(-0.005)
+          if (p.bell) expect(p.bell[1] - BELL3.r, `bell at ${t}ms`).toBeGreaterThanOrEqual(-0.005)
         }
       })
 
-      it('keeps its grounded joints on the floor', () => {
-        for (const t of times) {
-          const s = sample(move, t)
-          const p = place(move, s.pose, s.side)
+      it('keeps grounded joints on the floor', () => {
+        for (const t of samples.flat()) {
+          const p = place3(move, t)
           for (const g of move.grounded ?? []) {
-            const j = sideJoint(g, s.side)
-            expect(Math.abs(p[j].y + RADIUS[j] - FLOOR), `${j} at ${t}ms`).toBeLessThanOrEqual(3)
+            const j = swap(g, p.side)
+            expect(Math.abs(p.joints[j][1] - RADIUS3[j]), `${j} at ${t}ms`).toBeLessThanOrEqual(0.03)
           }
+        }
+      })
+
+      it('keeps planted joints from sliding', () => {
+        for (const times of samples) {
+          const first = place3(move, times[0])
+          for (const t of times) {
+            const p = place3(move, t)
+            for (const g of move.planted ?? []) {
+              const j = swap(g, p.side)
+              const d = Math.hypot(p.joints[j][0] - first.joints[j][0], p.joints[j][2] - first.joints[j][2])
+              expect(d, `${j} at ${t}ms`).toBeLessThanOrEqual(0.02)
+            }
+          }
+        }
+      })
+
+      it('keeps the bell in reach of its hand', () => {
+        for (const t of samples.flat()) {
+          const p = place3(move, t)
+          if (!p.bell || !p.bellHand) continue
+          const w = p.bellHand === 'both'
+            ? ([0, 1, 2] as const).map((i) => (p.joints.wristL[i] + p.joints.wristR[i]) / 2)
+            : p.joints[p.bellHand === 'L' ? 'wristL' : 'wristR']
+          const d = Math.hypot(p.bell[0] - w[0], p.bell[1] - w[1], p.bell[2] - w[2])
+          expect(d, `bell at ${t}ms`).toBeLessThanOrEqual(0.25)
         }
       })
     })

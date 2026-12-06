@@ -1,49 +1,52 @@
-// Exercise animations for the jointed figure (see rig.ts for the angle convention:
-// 0 = straight down, 90 = forward, 180 = up; the figure faces right).
-// Each pose was worked out so feet, knees and backs stay on the floor where they
-// should; moves.test.ts checks that for every frame.
+// Exercise animations (see rig.ts for the angle convention: 0 = straight down,
+// 90 = forward, 180 = up; pose3d.ts for the sideways, twist and roll angles).
+// moves.test.ts checks every frame: nothing below the floor, grounded joints on
+// it, planted joints not sliding and the bell in hand.
 import type { Move, Pose } from './rig'
 
-const stand: Pose = {
+export const stand: Pose = {
   torso: 180,
   thighL: 0, shinL: 0, footL: 90,
   thighR: 0, shinR: 0, footR: 90,
   armL: 0, forearmL: 0, armR: 0, forearmR: 0,
 }
 
-// Lying on the back, head to the left, knees bent and feet flat.
-const lying: Pose = {
+// Lying on the back, head behind (toward -x), knees bent and feet flat.
+export const lying: Pose = {
   torso: -90,
-  thighL: 145, shinL: 12.5, footL: 90,
-  thighR: 145, shinR: 12.5, footR: 90,
-  armL: 60, forearmL: 90, armR: 60, forearmR: 90, armLs: 0.3, armRs: 0.3,
+  thighL: 145, shinL: 30, footL: 90,
+  thighR: 145, shinR: 30, footR: 90,
+  armL: 78, armLOut: 40, forearmL: 88, forearmLOut: 40,
+  armR: 78, armROut: 40, forearmR: 88, forearmROut: 40,
 }
+
+export const FEET = ['heelL', 'heelR', 'toeL', 'toeR'] as const
 
 export const MOVES: Record<string, Move> = {
   // Hips back with a flat back until the bell nearly touches the floor, then
   // drive the floor away and stand tall.
   'kb-deadlift': {
-    anchor: 'ankleL',
-    anchorX: 112,
-    grounded: ['ankleL', 'ankleR', 'toeL', 'toeR'],
+    anchor3: 'ankleL',
+    grounded: [...FEET],
+    planted: [...FEET],
     bell: { hand: 'both', style: 'hang' },
     frames: [
-      { pose: stand, hold: 500, move: 1300, effort: 0.5 },
-      { pose: { ...stand, torso: 118, thighL: 64, thighR: 64, shinL: -10, shinR: -10 }, hold: 250, move: 1000, effort: 1 },
+      { pose: { ...stand, armLOut: -6, armROut: -6 }, hold: 500, move: 1300, effort: 0.5 },
+      { pose: { ...stand, torso: 118, thighL: 64, thighR: 64, shinL: -10, shinR: -10, armLOut: -6, armROut: -6 }, hold: 250, move: 1000, effort: 1 },
     ],
   },
 
   // Bell held at the chest; sit back until you touch the box, stand up.
   'box-goblet-squat': {
-    anchor: 'ankleL',
-    anchorX: 135,
-    grounded: ['ankleL', 'ankleR', 'toeL', 'toeR'],
+    anchor3: 'ankleL',
+    grounded: [...FEET],
+    planted: [...FEET],
     bell: { hand: 'both', style: 'goblet' },
-    box: { x: 92, w: 26, h: 43 },
+    box: { x: -0.22, h: 0.45 },
     frames: [
-      { pose: { ...stand, armL: -5, armR: -5, forearmL: 140, forearmR: 140 }, hold: 500, move: 1400, effort: 0.4 },
+      { pose: { ...stand, thighLOut: 12, thighROut: 12, armL: 10, armR: 10, armLOut: 12, armROut: 12, forearmL: 165, forearmR: 165, forearmLOut: -30, forearmROut: -30 }, hold: 500, move: 1400, effort: 0.4 },
       {
-        pose: { ...stand, torso: 155, thighL: 78, thighR: 78, shinL: -22, shinR: -22, armL: -5, armR: -5, forearmL: 140, forearmR: 140 },
+        pose: { ...stand, torso: 155, thighL: 78, thighR: 78, shinL: -22, shinR: -22, thighLOut: 12, thighROut: 12, armL: 30, armR: 30, armLOut: 12, armROut: 12, forearmL: 170, forearmR: 170, forearmLOut: -30, forearmROut: -30 },
         hold: 400,
         move: 1000,
         effort: 1,
@@ -51,35 +54,33 @@ export const MOVES: Record<string, Move> = {
     ],
   },
 
-  // Lying down, elbow on the floor; press the bell straight up over the shoulder.
+  // Lying down, upper arm on the floor at 45°; press the bell straight up over the shoulder.
   'kb-floor-press': {
-    anchor: 'hip',
-    anchorX: 150,
     perSide: true,
-    grounded: ['hip', 'head', 'ankleL', 'ankleR'],
+    grounded: ['pelvis', 'head', 'heelL', 'heelR'],
     bell: { hand: 'L', style: 'stack' },
+    camera: { pitch: 35 },
     frames: [
-      { pose: { ...lying, forearmL: 180 }, hold: 300, move: 900, effort: 0.6 },
-      { pose: { ...lying, armL: 180, forearmL: 180, armLs: 1 }, hold: 500, move: 1400, effort: 1 },
+      { pose: { ...lying, forearmL: 180, forearmLOut: 0 }, hold: 300, move: 900, effort: 0.6 },
+      { pose: { ...lying, armL: 180, armLOut: 0, forearmL: 180, forearmLOut: 0 }, hold: 500, move: 1400, effort: 1 },
     ],
   },
 
   // Arms up, knees over hips; reach one arm overhead and the opposite leg long,
   // hovering just above the floor, then back.
   'dead-bug': {
-    anchor: 'hip',
-    anchorX: 140,
     perSide: true,
-    grounded: ['hip', 'head', 'shoulder'],
+    grounded: ['pelvis', 'head'],
+    camera: { pitch: 30 },
     frames: [
       {
-        pose: { ...lying, armL: 180, forearmL: 180, armR: 180, forearmR: 180, armLs: 1, armRs: 1, thighL: 180, shinL: 90, thighR: 180, shinR: 90, footL: 180, footR: 180 },
+        pose: { ...lying, armL: 180, armLOut: 0, forearmL: 180, forearmLOut: 0, armR: 180, armROut: 0, forearmR: 180, forearmROut: 0, thighL: 180, shinL: 90, thighR: 180, shinR: 90, footL: 180, footR: 180 },
         hold: 400,
         move: 1400,
         effort: 0.5,
       },
       {
-        pose: { ...lying, armL: 266, forearmL: 266, armR: 180, forearmR: 180, armLs: 1, armRs: 1, thighL: 180, shinL: 90, thighR: 96, shinR: 96, footL: 180, footR: 186 },
+        pose: { ...lying, armL: 266, armLOut: 0, forearmL: 266, forearmLOut: 0, armR: 180, armROut: 0, forearmR: 180, forearmROut: 0, thighL: 180, shinL: 90, thighR: 96, shinR: 96, footL: 180, footR: 186 },
         hold: 600,
         move: 1200,
         effort: 1,
@@ -89,8 +90,6 @@ export const MOVES: Record<string, Move> = {
 
   // Walk tall with the bell in one hand; don't lean toward it.
   'suitcase-carry': {
-    anchor: 'hip',
-    floor: 'lowest',
     perSide: true,
     cyclesPerSide: 3,
     bell: { hand: 'L', style: 'hang' },
@@ -105,23 +104,46 @@ export const MOVES: Record<string, Move> = {
   // Half-kneeling, back knee down; squeeze the back glute and shift forward
   // until the front of that hip stretches. Hold, then switch sides.
   'hip-flexor-stretch': {
-    anchor: 'ankleL',
-    anchorX: 150,
+    anchor3: 'ankleL',
     perSide: true,
-    grounded: ['ankleL', 'kneeR'],
+    grounded: ['heelL', 'kneeR'],
+    planted: ['heelL', 'kneeR'],
     frames: [
       {
-        pose: { ...stand, thighL: 90, shinL: 0, footL: 90, thighR: -23, shinR: -90, footR: -90, armL: 25, forearmL: 70, armR: 15, forearmR: 60 },
+        pose: { ...stand, thighL: 95, shinL: 0, footL: 90, thighR: -2, shinR: -90, footR: -30, armL: 25, forearmL: 70, armR: 15, forearmR: 60 },
         hold: 600,
         move: 1500,
         effort: 0,
       },
       {
-        pose: { ...stand, thighL: 95, shinL: -10.7, footL: 90, thighR: -35, shinR: -90, footR: -90, armL: 25, forearmL: 70, armR: 15, forearmR: 60 },
+        pose: { ...stand, thighL: 97, shinL: -8, footL: 90, thighR: -10, shinR: -90, footR: -30, armL: 25, forearmL: 70, armR: 15, forearmR: 60 },
         hold: 2500,
         move: 1200,
         effort: 1,
       },
     ],
   },
+}
+
+/** Variations that reuse another move: slower (speed < 1), held still, or paused at one frame. */
+export const MOVE_ALIASES: Record<string, { base: string; speed?: number; holdAt?: number; pause?: [frame: number, ms: number] }> = {
+  'kb-deadlift-tempo': { base: 'kb-deadlift', speed: 0.45 },
+}
+
+/** The move for an exercise id, resolving aliases. */
+export function moveFor(id: string): Move | undefined {
+  if (MOVES[id]) return MOVES[id]
+  const a = MOVE_ALIASES[id]
+  const base = a && MOVES[a.base]
+  if (!base) return undefined
+  if (a.holdAt !== undefined) return { ...base, frames: [{ ...base.frames[a.holdAt], hold: 4000, move: 0 }] }
+  const speed = a.speed ?? 1
+  return {
+    ...base,
+    frames: base.frames.map((f, i) => ({
+      ...f,
+      move: f.move / speed,
+      hold: a.pause && a.pause[0] === i ? a.pause[1] : f.hold,
+    })),
+  }
 }
