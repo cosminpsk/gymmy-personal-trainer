@@ -6,6 +6,7 @@
   import RestTimer from '../components/RestTimer.svelte'
   import SetChips from '../components/SetChips.svelte'
   import WorkoutSummary from '../components/WorkoutSummary.svelte'
+  import { moveOn } from '../lib/controls'
   import { fmtDuration, fmtTarget } from '../lib/format'
   import { fromExercise } from '../lib/muscles'
   import { player } from '../lib/player.svelte'
@@ -47,6 +48,7 @@
   const ex = $derived(planned ? app.exercise(planned.exercise_id) : undefined)
   const logged = $derived(a && exIndex >= 0 ? a.sets[exIndex] : [])
   const allLogged = $derived(!!planned && logged.length >= planned.sets)
+  const forward = $derived(planned ? moveOn(logged.length, planned.sets) : 'skip')
 
   $effect(() => {
     // collapse the how-to when moving to another exercise
@@ -166,8 +168,10 @@
 
             <div class="nav">
               <button class="btn" onclick={() => player.back()}><Icon name="chevron-left" />Back</button>
-              {#if allLogged}
+              {#if forward === 'next'}
                 <button class="btn primary grow" onclick={() => player.next()}>Next<Icon name="chevron-right" /></button>
+              {:else if forward === 'early'}
+                <button class="btn grow" onclick={() => player.next()}>Move on with {logged.length} set{logged.length > 1 ? 's' : ''}<Icon name="chevron-right" /></button>
               {:else}
                 <button class="btn ghost grow" onclick={() => player.skip()}>Skip exercise</button>
               {/if}
