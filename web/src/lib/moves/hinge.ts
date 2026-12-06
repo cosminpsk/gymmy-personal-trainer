@@ -21,7 +21,7 @@ const float: Pose = {
   armLOut: -10, armROut: -10, forearmLOut: -6, forearmROut: -6,
 }
 // One hand on the bell (L); the other arm hangs by the side.
-const hikeL: Pose = { ...hike, armR: 0, forearmR: 0, armROut: 6, forearmROut: 6, armLOut: -16, forearmLOut: -14 }
+export const hikeL: Pose = { ...hike, armR: 0, forearmR: 0, armROut: 6, forearmROut: 6, armLOut: -16, forearmLOut: -14 }
 const floatL: Pose = { ...float, armR: 0, forearmR: 0, armROut: 6, forearmROut: 6, armLOut: -14, forearmLOut: -8 }
 const hikeR: Pose = { ...hike, armL: 0, forearmL: 0, armLOut: 6, forearmLOut: 6, armROut: -16, forearmROut: -14 }
 

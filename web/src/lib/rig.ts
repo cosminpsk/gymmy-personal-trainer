@@ -89,7 +89,12 @@ export interface Move {
   perSide?: boolean // swap sides after each cycle (or cyclesPerSide cycles)
   cyclesPerSide?: number
   bell?: { hand: Hand; style: BellStyle }
-  box?: { x: number; h: number; w?: number } // a box or bench: centre x (metres, + in front), height, width
+  /**
+   * A box, bench or table: centre x (metres, + in front of the anchor), height,
+   * depth front to back, width across (default 0.45). `on`: joints that rest on
+   * its top in the first frame; the 3D view then fits the box under them.
+   */
+  box?: { x: number; h: number; w?: number; across?: number; on?: J3[] }
   wall?: { x: number } // a wall at x metres (negative: behind)
   camera?: { pitch?: number; dist?: number } // viewer hints: degrees above level, distance in figure heights
 }

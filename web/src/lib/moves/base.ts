@@ -21,3 +21,15 @@ export const FEET = ['heelL', 'heelR', 'toeL', 'toeR'] as const
 
 /** Feet flat and still: grounded and planted for standing moves. */
 export const FLAT_FEET: Pick<Move, 'grounded' | 'planted'> = { grounded: [...FEET], planted: [...FEET] }
+
+/**
+ * A straight body from heels to head at torso pitch t, on the toes, with both
+ * arms set the same way (mirrored): the plank and push-up family.
+ */
+export const plank = (t: number, arm: number, armOut: number, fore: number, foreOut: number): Pose => ({
+  torso: t,
+  thighL: t - 180, shinL: t - 180, footL: t - 55,
+  thighR: t - 180, shinR: t - 180, footR: t - 55,
+  armL: arm, armLOut: armOut, forearmL: fore, forearmLOut: foreOut,
+  armR: arm, armROut: armOut, forearmR: fore, forearmROut: foreOut,
+})

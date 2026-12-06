@@ -117,6 +117,7 @@ function makeInstance(root: THREE.Object3D): Instance {
 
   const bell = makeBell(k)
   const props = new THREE.Group() // world-space props: add to the scene beside root and bell
+  let boxMesh: THREE.Mesh | null = null // sized and placed by pose()
 
   // Point a bone's child along dir (world); then roll it about that line so
   // its own left/right line (from rightRef to leftRef) matches `lat`.
@@ -171,6 +172,9 @@ function makeInstance(root: THREE.Object3D): Instance {
     return placed
   }
 
+  // Where a box sits under the joints that rest on it (Move.box.on), relative to the anchor.
+  const supports = new WeakMap<Move, [Support | null, Support | null]>()
+
   function anchorRef(m: Move, side: 0 | 1): THREE.Vector3 {
     let r = refs.get(m)
     if (!r) refs.set(m, (r = [null, null]))
@@ -179,7 +183,24 @@ function makeInstance(root: THREE.Object3D): Instance {
       const first: Move = { ...m, perSide: false, frames: [{ ...m.frames[0], pose: side ? mirror(m.frames[0].pose) : m.frames[0].pose, hold: 1, move: 0 }] }
       root.position.set(0, 0, 0)
       shape(first, 0)
-      r[side] = wp(B(BONE[anchorJoint(m, side)]))
+      const ref = wp(B(BONE[anchorJoint(m, side)]))
+      r[side] = ref
+      if (m.box?.on) {
+        // The mesh's limbs are not the stick figure's lengths, so measure the posed mesh.
+        const low = lowestY().low
+        const js = m.box.on.map((j) => swapJ(j, side))
+        const mid = v3()
+        let top = Infinity
+        for (const j of js) {
+          const p = wp(B(BONE[j]))
+          mid.add(p)
+          top = Math.min(top, p.y - low - (CLEARANCE[j.replace(/[LR]$/, '')] ?? 0.05) * k)
+        }
+        mid.divideScalar(js.length).sub(ref)
+        let sup = supports.get(m)
+        if (!sup) supports.set(m, (sup = [null, null]))
+        sup[side] = { fwd: mid.dot(fwd), left: mid.dot(left), top }
+      }
     }
     return r[side]!
   }
@@ -221,6 +242,15 @@ function makeInstance(root: THREE.Object3D): Instance {
     }
     // Props sit relative to where the anchor rests, in the figure's own frame.
     props.position.set(ref.x, 0, ref.z)
+    if (boxMesh && m.box) {
+      const sup = supports.get(m)?.[side]
+      const w = (m.box.w ?? 0.35) * k
+      const h = sup ? sup.top : m.box.h * k
+      // Under the resting joints the near edge sits just behind them; otherwise at box.x.
+      const c = sup ? v3().addScaledVector(fwd, sup.fwd + w / 2 - 0.08 * k).addScaledVector(left, sup.left) : v3().addScaledVector(fwd, m.box.x * k)
+      boxMesh.scale.set(w, h, (m.box.across ?? 0.45) * k)
+      boxMesh.position.set(c.x, h / 2, c.z)
+    }
     return { effort: placed.effort, side: placed.side }
   }
 
@@ -276,14 +306,14 @@ function makeInstance(root: THREE.Object3D): Instance {
   function buildProps(group: THREE.Group, m: Move, s: number) {
     group.clear()
     const mat = new THREE.MeshStandardMaterial({ color: '#3a4350', roughness: 0.85 })
+    boxMesh = null
     if (m.box) {
-      const w = m.box.w ?? 0.35
-      const box = new THREE.Mesh(new THREE.BoxGeometry(w * s, m.box.h * s, 0.45 * s), mat)
+      // A unit cube: pose() sizes and places it (it can depend on the side being shown).
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat)
       box.castShadow = box.receiveShadow = true
-      const c = v3().addScaledVector(fwd, m.box.x * s)
-      box.position.set(c.x, (m.box.h * s) / 2, c.z)
       box.rotation.y = Math.atan2(fwd.x, fwd.z)
       group.add(box)
+      boxMesh = box
     }
     if (m.wall) {
       const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2 * s, 1.6 * s, 0.06 * s), mat)
@@ -295,6 +325,15 @@ function makeInstance(root: THREE.Object3D): Instance {
     }
   }
 }
+
+interface Support {
+  fwd: number // along the figure's facing, from the anchor
+  left: number // toward the figure's left, from the anchor
+  top: number // height of the box top
+}
+/** How far below a resting joint's bone the box top sits (data metres). */
+const CLEARANCE: Record<string, number> = { wrist: 0.035, knee: 0.055 }
+const swapJ = (j: J3, side: 0 | 1): J3 => (side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j)
 
 const anchorJoint = (m: Move, side: 0 | 1): J3 => {
   const j = m.anchor3 ?? 'pelvis'

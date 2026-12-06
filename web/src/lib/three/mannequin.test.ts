@@ -47,4 +47,19 @@ describe('mannequin', () => {
     inst.pose(moveFor('dead-bug')!, 0, {}, true)
     expect(inst.bell.visible).toBe(false)
   })
+
+  it('puts both hands on the box for an incline push-up', () => {
+    const inst = man.instance()
+    const m = moveFor('incline-push-up')!
+    for (const t of [0, 1500]) {
+      inst.pose(m, t, {}, true)
+      inst.props.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(inst.props)
+      for (const h of ['handl', 'handr']) {
+        const p = wp(inst.root.getObjectByName(h)!)
+        expect(box.min.x < p.x && p.x < box.max.x && box.min.z < p.z && p.z < box.max.z, `${h} over the box at ${t}`).toBe(true)
+        expect(Math.abs(p.y - box.max.y), `${h} on the top at ${t}`).toBeLessThan(0.08)
+      }
+    }
+  })
 })
