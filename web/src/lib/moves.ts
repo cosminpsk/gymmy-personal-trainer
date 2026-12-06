@@ -6,11 +6,13 @@ import type { Move } from './rig'
 
 import { FEET, lying, stand } from './moves/base'
 import { HINGE } from './moves/hinge'
+import { SQUAT } from './moves/squat'
 
 export { FEET, lying, stand }
 
 export const MOVES: Record<string, Move> = {
   ...HINGE,
+  ...SQUAT,
   // Hips back with a flat back until the bell nearly touches the floor, then
   // drive the floor away and stand tall.
   'kb-deadlift': {
@@ -113,9 +115,19 @@ export const MOVES: Record<string, Move> = {
   },
 }
 
-/** Variations that reuse another move: slower (speed < 1), held still, or paused at one frame. */
-export const MOVE_ALIASES: Record<string, { base: string; speed?: number; holdAt?: number; pause?: [frame: number, ms: number] }> = {
+/** A variation that reuses another move: slower overall (speed < 1), held still at one frame, or retimed frame by frame. */
+export interface MoveAlias {
+  base: string
+  speed?: number
+  holdAt?: number
+  timing?: Record<number, { move?: number; hold?: number }>
+}
+
+export const MOVE_ALIASES: Record<string, MoveAlias> = {
   'kb-deadlift-tempo': { base: 'kb-deadlift', speed: 0.45 },
+  'goblet-squat-tempo': { base: 'goblet-squat', timing: { 0: { move: 3000 } } }, // three seconds down
+  'goblet-squat-pause': { base: 'goblet-squat', timing: { 1: { hold: 2000 } } }, // two seconds at the bottom
+  'goblet-squat-hold': { base: 'goblet-squat', holdAt: 1 },
 }
 
 /** The move for an exercise id, resolving aliases. */
@@ -130,8 +142,8 @@ export function moveFor(id: string): Move | undefined {
     ...base,
     frames: base.frames.map((f, i) => ({
       ...f,
-      move: f.move / speed,
-      hold: a.pause && a.pause[0] === i ? a.pause[1] : f.hold,
+      move: a.timing?.[i]?.move ?? f.move / speed,
+      hold: a.timing?.[i]?.hold ?? f.hold,
     })),
   }
 }

@@ -22,6 +22,19 @@ describe('MOVES', () => {
     }
   })
 
+  it('times the goblet squat variations as the catalog describes', () => {
+    const base = MOVES['goblet-squat']
+    const tempo = moveFor('goblet-squat-tempo')!
+    expect(tempo.frames[0].move, 'three seconds down').toBeGreaterThanOrEqual(3000)
+    expect(tempo.frames[1].move, 'normal speed up').toBe(base.frames[1].move)
+    const pause = moveFor('goblet-squat-pause')!
+    expect(pause.frames[1].hold, 'two-second pause').toBeGreaterThanOrEqual(2000)
+    expect(pause.frames[0].move).toBe(base.frames[0].move)
+    const hold = moveFor('goblet-squat-hold')!
+    expect(hold.frames).toHaveLength(1)
+    expect(hold.frames[0].pose).toEqual(base.frames[1].pose)
+  })
+
   for (const [id, move] of Object.entries(MOVES)) {
     describe(id, () => {
       const cycle = cycleMs(move) * (move.cyclesPerSide ?? 1)
