@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	"gymmy/internal/api"
+	"gymmy/internal/catalog"
 	"gymmy/internal/db"
 	"gymmy/migrations"
 	"gymmy/web"
@@ -76,11 +78,14 @@ func run(addr, dbPath string, log *slog.Logger) error {
 		return err
 	}
 
+	cat, err := catalog.Load()
+	if err != nil {
+		return err
+	}
+	apiSrv := api.New(sqlDB, cat, log)
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"ok":true}`))
-	})
+	mux.Handle("/api/", apiSrv.Handler())
 	mux.Handle("/", static)
 
 	srv := &http.Server{
