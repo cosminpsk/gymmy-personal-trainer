@@ -68,11 +68,11 @@ func TestApply(t *testing.T) {
 func TestApplyFinisher(t *testing.T) {
 	f := catalog.Finisher{Levels: []catalog.FinisherLevel{{Rounds: 2}, {Rounds: 3}, {Rounds: 4}}}
 	cases := []struct {
-		name           string
-		st             FinState
-		done, planned  int
-		rating         Rating
-		want           FinState
+		name          string
+		st            FinState
+		done, planned int
+		rating        Rating
+		want          FinState
 	}{
 		{"finisher advances", FinState{Level: 0}, 2, 2, "ok", FinState{Level: 1}},
 		{"finisher advances and caps at last level", FinState{Level: 2}, 4, 4, "easy", FinState{Level: 2}},
@@ -99,7 +99,7 @@ func cat(t *testing.T) *catalog.Catalog {
 
 func deadliftSession(date string, done ...int) SessionResult {
 	return SessionResult{Date: date, TemplateID: "foundation-a", Kind: "strength", Phase: "foundation",
-		Exercises: []ExResult{{SlotID: "hinge", ExerciseID: "kb-deadlift", Done: done, Rating: "ok"}},
+		Exercises:  []ExResult{{SlotID: "hinge", ExerciseID: "kb-deadlift", Done: done, Rating: "ok"}},
 		FinisherID: "bw-circuit", FinisherRoundsDone: 2, FinisherRoundsPlanned: 2, FinisherRating: "ok"}
 }
 
