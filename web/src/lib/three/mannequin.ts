@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
 import { BODY_MESH, makePainter } from './muscleZones'
 import { bodyAxes, segmentDirs, type J3, type V3 } from '../pose3d'
-import { handAt, place3, styleAt, swapHand } from '../place3d'
+import { handAt, letGoTime, place3, styleAt, swapHand } from '../place3d'
 import { mirror, type BellStyle, type Hand, type Move } from '../rig'
 
 // Mannequin bone names for each stick joint (used to anchor the figure).
@@ -205,11 +205,8 @@ function makeInstance(root: THREE.Object3D): Instance {
     return r[side]!
   }
 
-  function pose(m: Move, t: number, intensities: Record<string, number>, muscles: boolean) {
-    if (m !== current) {
-      current = m
-      buildProps(props, m, k)
-    }
+  // Pose the mesh for time t: anchored where the move started and standing on the floor.
+  function placeMesh(m: Move, t: number) {
     const side = place3(m, t).side
     const ref = anchorRef(m, side)
     root.position.set(0, 0, 0)
@@ -220,26 +217,57 @@ function makeInstance(root: THREE.Object3D): Instance {
     root.updateMatrixWorld(true)
     root.position.y -= lowestY().low
     root.updateMatrixWorld(true)
+    return { placed, side, ref }
+  }
+
+  // Put the bell in hand(s) for the posed mesh, blending between frames' grips as place3 does.
+  function holdBell(m: Move, placed: ReturnType<typeof place3>) {
+    const next = (placed.frame + 1) % m.frames.length
+    const h0 = swapHand(handAt(m, placed.frame), placed.side)
+    const h1 = swapHand(handAt(m, next), placed.side)
+    const held = (i: number) => styleAt(m, i) as Exclude<BellStyle, 'floor'> // place3 routes 'floor' frames elsewhere
+    const a = bellCentre(held(placed.frame), h0)
+    const b = placed.blend > 0 ? bellCentre(held(next), h1) : a
+    bell.position.copy(a.lerp(b, placed.blend))
+    // Handle toward the gripping hand(s), the bell's face toward the figure's side.
+    const grip = gripPoint(placed.blend > 0.5 ? h1 : h0)
+    const handleUp = grip.sub(bell.position).normalize()
+    if (handleUp.lengthSq() > 0.5) {
+      bell.quaternion.setFromUnitVectors(up, handleUp)
+      bell.rotateY(Math.atan2(fwd.x, fwd.z) + Math.PI / 2)
+    }
+  }
+
+  // Where the mesh let go of a bell that now sits on the floor, by let-go time.
+  const drops = new WeakMap<Move, Map<number, [THREE.Vector3, THREE.Quaternion]>>()
+  function droppedBell(m: Move, at: number): [THREE.Vector3, THREE.Quaternion] {
+    let byTime = drops.get(m)
+    if (!byTime) drops.set(m, (byTime = new Map()))
+    let d = byTime.get(at)
+    if (!d) {
+      holdBell(m, placeMesh(m, at).placed)
+      d = [bell.position.clone().setY(0.1 * k), bell.quaternion.clone()] // resting on its base
+      byTime.set(at, d)
+    }
+    return d
+  }
+
+  function pose(m: Move, t: number, intensities: Record<string, number>, muscles: boolean) {
+    if (m !== current) {
+      current = m
+      buildProps(props, m, k)
+    }
+    const onFloor = !!m.bell && place3(m, t).bellHand === null
+    const drop = onFloor ? droppedBell(m, letGoTime(m, t)) : null // poses the mesh: do it first
+    const { placed, side, ref } = placeMesh(m, t)
 
     paint(muscles ? intensities : {}, placed.effort)
 
     bell.visible = !!m.bell
-    if (m.bell) {
-      // Blend between this frame's grip and the next one's, as place3 does.
-      const next = (placed.frame + 1) % m.frames.length
-      const h0 = swapHand(handAt(m, placed.frame), placed.side)
-      const h1 = swapHand(handAt(m, next), placed.side)
-      const a = bellCentre(styleAt(m, placed.frame), h0)
-      const b = placed.blend > 0 ? bellCentre(styleAt(m, next), h1) : a
-      bell.position.copy(a.lerp(b, placed.blend))
-      // Handle toward the gripping hand(s), the bell's face toward the figure's side.
-      const grip = gripPoint(placed.blend > 0.5 ? h1 : h0)
-      const handleUp = grip.sub(bell.position).normalize()
-      if (handleUp.lengthSq() > 0.5) {
-        bell.quaternion.setFromUnitVectors(up, handleUp)
-        bell.rotateY(Math.atan2(fwd.x, fwd.z) + Math.PI / 2)
-      }
-    }
+    if (drop) {
+      bell.position.copy(drop[0])
+      bell.quaternion.copy(drop[1])
+    } else if (m.bell) holdBell(m, placed)
     // Props sit relative to where the anchor rests, in the figure's own frame.
     props.position.set(ref.x, 0, ref.z)
     if (boxMesh && m.box) {
@@ -276,7 +304,7 @@ function makeInstance(root: THREE.Object3D): Instance {
     return hand === 'both' ? h('l').add(h('r')).multiplyScalar(0.5) : h(hand === 'L' ? 'l' : 'r')
   }
 
-  function bellCentre(style: BellStyle, hand: Hand): THREE.Vector3 {
+  function bellCentre(style: Exclude<BellStyle, 'floor'>, hand: Hand): THREE.Vector3 {
     const h = (s: 'l' | 'r') => wp(B('hand' + s))
     const w = gripPoint(hand)
     const foreDir = (s: 'l' | 'r') => h(s).sub(wp(B('lowerarm' + s))).normalize()

@@ -62,4 +62,21 @@ describe('mannequin', () => {
       }
     }
   })
+
+  it('leaves a bell on the floor where the hand let go, for the next side to pick up', () => {
+    const inst = man.instance()
+    const m = moveFor('plank-pull-through')!
+    const at = (t: number) => {
+      inst.pose(m, t, {}, true)
+      return inst.bell.getWorldPosition(new THREE.Vector3())
+    }
+    const letGo = at(2300) // still holding, end of the drag
+    for (const t of [2500, 2900, 3150]) {
+      const b = at(t) // hand moving away, then the other side's plank
+      expect(b.distanceTo(new THREE.Vector3(letGo.x, b.y, letGo.z)), `t ${t}`).toBeLessThan(0.001)
+      expect(b.y, `on the floor at ${t}`).toBeLessThan(0.15)
+    }
+    const hand = at(4200) // the other side has reached under to it
+    expect(Math.hypot(hand.x - letGo.x, hand.z - letGo.z)).toBeLessThan(0.08)
+  })
 })

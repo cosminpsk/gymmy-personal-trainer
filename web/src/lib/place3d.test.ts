@@ -89,3 +89,38 @@ describe('bell styles over a move', () => {
     }
   })
 })
+
+describe('a bell left on the floor', () => {
+  const reach: Pose = { ...stand, torso: 100, armL: 10, forearmL: 10 }
+  const m: Move = {
+    frames: [
+      { pose: reach, hold: 100, move: 100, effort: 1, bellStyle: 'hang' },
+      { pose: stand, hold: 100, move: 100, effort: 0, bellStyle: 'floor' },
+    ],
+    bell: { hand: 'L', style: 'hang' },
+  }
+  it('stays where the hand let go while the hand moves away', () => {
+    const held = place3(m, 50).bell!
+    for (const t of [120, 150, 199, 250]) {
+      const p = place3(m, t)
+      for (let i = 0; i < 3; i++) expect(p.bell![i], `t ${t}`).toBeCloseTo(held[i], 6)
+    }
+    expect(place3(m, 250).bellHand).toBeNull()
+    expect(place3(m, 50).bellHand).toBe('L')
+  })
+  it('is picked up on one side where the other side left it', () => {
+    const ps: Move = {
+      perSide: true,
+      frames: [
+        { pose: stand, hold: 100, move: 100, effort: 0, bellStyle: 'floor' },
+        { pose: { ...reach, armLOut: 30, forearmLOut: 30 }, hold: 100, move: 100, effort: 1, bellStyle: 'hang' },
+      ],
+      bell: { hand: 'L', style: 'hang' },
+    }
+    const leftAt = place3(ps, 250).bell! // side 0 holding frame 1
+    const startOfSide1 = place3(ps, 400 + 50).bell! // side 1, frame 0: on the floor
+    expect(startOfSide1[2]).toBeCloseTo(leftAt[2], 6)
+    const startOfSide0 = place3(ps, 50).bell! // wraps back to side 1's last hold
+    expect(startOfSide0[2]).toBeCloseTo(-leftAt[2], 6)
+  })
+})

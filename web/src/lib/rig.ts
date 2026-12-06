@@ -80,7 +80,8 @@ export interface Frame {
 
 // hang: below the hand; swing: carried out along the forearm; goblet/horns: held at the chest by the
 // horns; stack: on the back of the forearm, arm up; rack: resting against the chest on the forearm.
-export type BellStyle = 'hang' | 'swing' | 'goblet' | 'stack' | 'rack' | 'horns'
+/** How the bell is held. 'floor': not held; it stays where the last hand let go of it. */
+export type BellStyle = 'hang' | 'swing' | 'goblet' | 'stack' | 'rack' | 'horns' | 'floor'
 export interface Move {
   anchor3?: J3 // keeps its horizontal position (default the pelvis)
   grounded?: J3[] // touch the floor the whole time (checked in tests)

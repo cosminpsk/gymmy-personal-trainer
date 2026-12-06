@@ -9,6 +9,7 @@ import { HINGE } from './moves/hinge'
 import { SQUAT } from './moves/squat'
 import { PUSH } from './moves/push'
 import { PULL } from './moves/pull'
+import { CORE } from './moves/core'
 
 export { FEET, lying, stand }
 
@@ -17,6 +18,7 @@ export const MOVES: Record<string, Move> = {
   ...SQUAT,
   ...PUSH,
   ...PULL,
+  ...CORE,
   // Hips back with a flat back until the bell nearly touches the floor, then
   // drive the floor away and stand tall.
   'kb-deadlift': {
