@@ -65,3 +65,27 @@ describe('place3', () => {
     expect(place3(m, 250).bellHand).toBe('R')
   })
 })
+
+describe('bell styles over a move', () => {
+  const swingMove: Move = {
+    frames: [
+      { pose: { ...stand, armL: 90, forearmL: 90, armR: 90, forearmR: 90 }, hold: 100, move: 1000, effort: 1, bellStyle: 'swing', bellHand: 'both' },
+      { pose: { ...stand, armL: -10, forearmL: 160 }, hold: 100, move: 1000, effort: 1, bellStyle: 'rack', bellHand: 'L' },
+    ],
+    bell: { hand: 'both', style: 'swing' },
+  }
+  it('swings the bell out along the forearms', () => {
+    const p = place3(swingMove, 50)
+    const mid = (p.joints.wristL[0] + p.joints.wristR[0]) / 2
+    expect(p.bell![0]).toBeGreaterThan(mid + 0.1) // arms forward: the bell is further forward
+    expect(Math.abs(p.bell![1] - p.joints.wristL[1])).toBeLessThan(0.02)
+  })
+  it('blends smoothly from one style to the next during a move', () => {
+    const at = (t: number) => place3(swingMove, t).bell!
+    const steps = Array.from({ length: 50 }, (_, i) => at(100 + i * 20))
+    for (let i = 1; i < steps.length; i++) {
+      const d = Math.hypot(steps[i][0] - steps[i - 1][0], steps[i][1] - steps[i - 1][1], steps[i][2] - steps[i - 1][2])
+      expect(d, `step ${i}`).toBeLessThan(0.06)
+    }
+  })
+})

@@ -2,27 +2,15 @@
 // 90 = forward, 180 = up; pose3d.ts for the sideways, twist and roll angles).
 // moves.test.ts checks every frame: nothing below the floor, grounded joints on
 // it, planted joints not sliding and the bell in hand.
-import type { Move, Pose } from './rig'
+import type { Move } from './rig'
 
-export const stand: Pose = {
-  torso: 180,
-  thighL: 0, shinL: 0, footL: 90,
-  thighR: 0, shinR: 0, footR: 90,
-  armL: 0, forearmL: 0, armR: 0, forearmR: 0,
-}
+import { FEET, lying, stand } from './moves/base'
+import { HINGE } from './moves/hinge'
 
-// Lying on the back, head behind (toward -x), knees bent and feet flat.
-export const lying: Pose = {
-  torso: -90,
-  thighL: 145, shinL: 30, footL: 90,
-  thighR: 145, shinR: 30, footR: 90,
-  armL: 78, armLOut: 40, forearmL: 88, forearmLOut: 40,
-  armR: 78, armROut: 40, forearmR: 88, forearmROut: 40,
-}
-
-export const FEET = ['heelL', 'heelR', 'toeL', 'toeR'] as const
+export { FEET, lying, stand }
 
 export const MOVES: Record<string, Move> = {
+  ...HINGE,
   // Hips back with a flat back until the bell nearly touches the floor, then
   // drive the floor away and stand tall.
   'kb-deadlift': {

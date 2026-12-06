@@ -7,8 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
 import { BODY_MESH, makePainter } from './muscleZones'
 import { bodyAxes, segmentDirs, type J3, type V3 } from '../pose3d'
-import { place3 } from '../place3d'
-import { mirror, type Move } from '../rig'
+import { handAt, place3, styleAt, swapHand } from '../place3d'
+import { mirror, type BellStyle, type Hand, type Move } from '../rig'
 
 // Mannequin bone names for each stick joint (used to anchor the figure).
 const BONE: Record<J3, string> = {
@@ -203,9 +203,21 @@ function makeInstance(root: THREE.Object3D): Instance {
     paint(muscles ? intensities : {}, placed.effort)
 
     bell.visible = !!m.bell
-    if (m.bell && placed.bellHand) {
-      bell.position.copy(bellCentre(m.bell.style, placed.bellHand))
-      bell.rotation.set(0, Math.atan2(fwd.x, fwd.z) + Math.PI / 2, 0)
+    if (m.bell) {
+      // Blend between this frame's grip and the next one's, as place3 does.
+      const next = (placed.frame + 1) % m.frames.length
+      const h0 = swapHand(handAt(m, placed.frame), placed.side)
+      const h1 = swapHand(handAt(m, next), placed.side)
+      const a = bellCentre(styleAt(m, placed.frame), h0)
+      const b = placed.blend > 0 ? bellCentre(styleAt(m, next), h1) : a
+      bell.position.copy(a.lerp(b, placed.blend))
+      // Handle toward the gripping hand(s), the bell's face toward the figure's side.
+      const grip = gripPoint(placed.blend > 0.5 ? h1 : h0)
+      const handleUp = grip.sub(bell.position).normalize()
+      if (handleUp.lengthSq() > 0.5) {
+        bell.quaternion.setFromUnitVectors(up, handleUp)
+        bell.rotateY(Math.atan2(fwd.x, fwd.z) + Math.PI / 2)
+      }
     }
     // Props sit relative to where the anchor rests, in the figure's own frame.
     props.position.set(ref.x, 0, ref.z)
@@ -229,12 +241,22 @@ function makeInstance(root: THREE.Object3D): Instance {
     },
   }
 
-  function bellCentre(style: NonNullable<Move['bell']>['style'], hand: 'L' | 'R' | 'both'): THREE.Vector3 {
+  function gripPoint(hand: Hand): THREE.Vector3 {
     const h = (s: 'l' | 'r') => wp(B('hand' + s))
-    const w = hand === 'both' ? h('l').add(h('r')).multiplyScalar(0.5) : h(hand === 'L' ? 'l' : 'r')
+    return hand === 'both' ? h('l').add(h('r')).multiplyScalar(0.5) : h(hand === 'L' ? 'l' : 'r')
+  }
+
+  function bellCentre(style: BellStyle, hand: Hand): THREE.Vector3 {
+    const h = (s: 'l' | 'r') => wp(B('hand' + s))
+    const w = gripPoint(hand)
+    const foreDir = (s: 'l' | 'r') => h(s).sub(wp(B('lowerarm' + s))).normalize()
     switch (style) {
       case 'hang':
         return w.addScaledVector(up, -0.17 * k)
+      case 'swing': {
+        const f = hand === 'both' ? foreDir('l').add(foreDir('r')).normalize() : foreDir(hand === 'L' ? 'l' : 'r')
+        return w.addScaledVector(f, 0.17 * k)
+      }
       case 'goblet':
       case 'horns':
         return w.addScaledVector(up, -0.07 * k)
@@ -268,7 +290,7 @@ function makeInstance(root: THREE.Object3D): Instance {
       wall.receiveShadow = true
       const c = v3().addScaledVector(fwd, m.wall.x * s)
       wall.position.set(c.x, 0.8 * s, c.z)
-      wall.rotation.y = Math.atan2(fwd.x, fwd.z) + Math.PI / 2
+      wall.rotation.y = Math.atan2(fwd.x, fwd.z) // its face toward the figure's back
       group.add(wall)
     }
   }

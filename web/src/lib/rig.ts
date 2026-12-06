@@ -75,9 +75,12 @@ export interface Frame {
   move: number // ms moving to the next frame
   effort: number // 0..1: how hard the worked muscles are working here
   bellHand?: Hand // hand the bell to another hand from this frame on (hand-to-hand moves)
+  bellStyle?: BellStyle // how the bell is held from this frame on (clean: swing, then rack)
 }
 
-export type BellStyle = 'hang' | 'goblet' | 'stack' | 'rack' | 'horns'
+// hang: below the hand; swing: carried out along the forearm; goblet/horns: held at the chest by the
+// horns; stack: on the back of the forearm, arm up; rack: resting against the chest on the forearm.
+export type BellStyle = 'hang' | 'swing' | 'goblet' | 'stack' | 'rack' | 'horns'
 export interface Move {
   anchor3?: J3 // keeps its horizontal position (default the pelvis)
   grounded?: J3[] // touch the floor the whole time (checked in tests)
@@ -98,13 +101,14 @@ export function cycleMs(m: Move): number {
 const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2
 
 /** The pose at time t (ms), looping; one-sided moves alternate sides each cycle. */
-export function sample(m: Move, t: number): { pose: Pose; effort: number; side: 0 | 1; frame: number } {
+export function sample(m: Move, t: number): { pose: Pose; effort: number; side: 0 | 1; frame: number; blend: number } {
   const total = cycleMs(m)
   const side = (m.perSide ? Math.floor(t / (total * (m.cyclesPerSide ?? 1))) % 2 : 0) as 0 | 1
   let r = ((t % total) + total) % total
   let pose = m.frames[0].pose
   let effort = m.frames[0].effort
   let frame = 0
+  let blend = 0 // 0 while holding frame `frame`, easing to 1 as it moves to the next
   for (let i = 0; i < m.frames.length; i++) {
     frame = i
     const f = m.frames[i]
@@ -119,11 +123,12 @@ export function sample(m: Move, t: number): { pose: Pose; effort: number; side: 
       const k = ease(r / f.move)
       pose = lerpPose(f.pose, next.pose, k)
       effort = lerp(f.effort, next.effort, k)
+      blend = k
       break
     }
     r -= f.move
   }
-  return { pose: side ? mirror(pose) : pose, effort, side, frame }
+  return { pose: side ? mirror(pose) : pose, effort, side, frame, blend }
 }
 
 /** When the hardest pose begins: the still frame shown when motion is reduced. */
