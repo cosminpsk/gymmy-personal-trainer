@@ -55,6 +55,22 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   return out as unknown as Pose
 }
 
+/**
+ * The same poses with each angle moved by whole turns to within 180° of the one
+ * before, so blending takes the short way round. For poses solved from goals
+ * (ik3), whose angles come back in (-180, 180] and jump a turn at the seam.
+ */
+export function unwrap(poses: Pose[]): Pose[] {
+  const out: Pose[] = []
+  for (const p of poses) {
+    const prev = out.at(-1) as Record<string, number> | undefined
+    const q = { ...p } as Record<string, number>
+    if (prev) for (const k of Object.keys(q)) if (k in prev) q[k] -= 360 * Math.round((q[k] - prev[k]) / 360)
+    out.push(q as unknown as Pose)
+  }
+  return out
+}
+
 const swapKey = (k: string) => k.replace(/([LR])(s|Out)?$/, (_, side: string, rest = '') => (side === 'L' ? 'R' : 'L') + rest)
 const SIGNED = new Set(['torsoRoll', 'torsoSide', 'twist', 'yaw'])
 

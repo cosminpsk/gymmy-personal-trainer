@@ -3,21 +3,33 @@
 // placed with ik3.armsReach (metres from the pelvis: x forward, y up, z right).
 import { armsReach, type LimbGoal } from '../ik3'
 import type { V3 } from '../pose3d'
-import type { Frame, Hand, Move, Pose } from '../rig'
+import { unwrap, type Frame, type Hand, type Move, type Pose } from '../rig'
 import { plank, stand } from './base'
 
 const rad = (d: number) => (d * Math.PI) / 180
 const around = (n: number) => Array.from({ length: n }, (_, i) => (360 * i) / n)
 
 // Halo: hands on the horns circle the head at neck height, the bell upside down
-// above them; elbows forward and down in front, forward when behind the head.
-function haloFrame(deg: number): Frame {
+// above them; elbows forward and down in front, then up and out either side of
+// the face while the bell is behind the head (not folded in across it). The far
+// arm's elbow stays forward until the bell is behind, so its forearm crosses in
+// front of the throat rather than through the head.
+function haloPose(deg: number): Pose {
   const t = rad(deg)
   const c: V3 = [0.02 + 0.27 * Math.cos(t), 0.54 - 0.06 * Math.cos(t), 0.27 * Math.sin(t)]
-  const pole: V3 = [1, -1.2 * ((1 + Math.cos(t)) / 2), 0]
-  const hand = (dz: number): LimbGoal => ({ to: [c[0], c[1], c[2] + dz], pole })
-  return { pose: armsReach(stand, { wristL: hand(-0.04), wristR: hand(0.04) }), hold: 0, move: 320, effort: 0.7, linear: true }
+  const behind = (1 - Math.cos(t)) / 2
+  const front = 1 - behind
+  const hand = (dz: number, side: -1 | 1): LimbGoal => {
+    const far = Math.max(0, -side * Math.sin(t)) * behind // the bell is on the other side, toward the back
+    return { to: [c[0], c[1], c[2] + dz], pole: [front + 0.3 * behind + 4 * far, -1.2 * front + behind, side * behind] }
+  }
+  return armsReach(stand, { wristL: hand(-0.04, -1), wristR: hand(0.04, 1) })
 }
+// Solved at many points round the circle: blending the arm angles between
+// distant points would cut the corner (or pull the hands apart).
+const HALO_STEPS = 24
+const haloFrames: Frame[] = unwrap(around(HALO_STEPS).map(haloPose))
+  .map((pose) => ({ pose, hold: 0, move: 2560 / HALO_STEPS, effort: 0.7, linear: true }))
 
 // Around the world: the bell travels round the waist, passed from the left hand
 // to the right in front and back again behind. Each entry: angle, then the
@@ -76,7 +88,7 @@ export const MOBILITY: Record<string, Move> = {
     perSide: true,
     cyclesPerSide: 2,
     bell: { hand: 'both', style: 'bottomUp' },
-    frames: around(8).map(haloFrame),
+    frames: haloFrames,
   },
 
   // Pass the bell hand to hand around the waist; hips still, body tall; the other way on the second side.

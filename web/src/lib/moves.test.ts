@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import catalog from '../../../internal/catalog/catalog.json'
 import { MOVES, MOVE_ALIASES, moveFor } from './moves'
 import { BELL3, place3 } from './place3d'
-import { J3S, RADIUS3, type J3 } from './pose3d'
-import { cycleMs } from './rig'
+import { J3S, RADIUS3, skeleton, type J3 } from './pose3d'
+import { cycleMs, sample } from './rig'
 
 const ids = new Set(catalog.exercises.map((e) => e.id))
 const swap = (j: J3, side: 0 | 1): J3 => (side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j)
@@ -89,6 +89,30 @@ describe('MOVES', () => {
           expect(d, `bell at ${t}ms`).toBeLessThanOrEqual(0.25)
         }
       })
+
+      if (move.bell?.hand === 'both') {
+        it('keeps both hands on the bell between keyframes', () => {
+          // A limb blending the long way round (past ±180°) pulls one hand off the bell.
+          const gap = (j: Record<J3, number[]>) => Math.hypot(...([0, 1, 2] as const).map((i) => j.wristL[i] - j.wristR[i]))
+          const widest = Math.max(...move.frames.map((f) => gap(skeleton(f.pose))))
+          for (const t of samples.flat()) expect(gap(place3(move, t).joints), `at ${t}ms`).toBeLessThanOrEqual(widest + 0.03)
+        })
+      }
     })
   }
+
+  it('circles the halo round the head at neck height', () => {
+    const m = MOVES.halo
+    const cycle = cycleMs(m) * (m.cyclesPerSide ?? 1)
+    for (let i = 0; i < 400; i++) {
+      const t = (i / 400) * 2 * cycle
+      const { pose } = sample(m, t)
+      const s = skeleton(pose)
+      const mid = ([0, 1, 2] as const).map((k) => (s.wristL[k] + s.wristR[k]) / 2)
+      expect(mid[1], `hands' height at ${t}ms`).toBeGreaterThanOrEqual(0.44)
+      expect(mid[1], `hands' height at ${t}ms`).toBeLessThanOrEqual(0.64)
+      expect(Math.hypot(mid[0] - 0.02, mid[2]), `circle radius at ${t}ms`).toBeGreaterThanOrEqual(0.22)
+      expect(Math.hypot(mid[0] - 0.02, mid[2]), `circle radius at ${t}ms`).toBeLessThanOrEqual(0.32)
+    }
+  })
 })
