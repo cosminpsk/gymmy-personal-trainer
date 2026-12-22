@@ -12,6 +12,18 @@ export const testPlan = (): SessionPlan => ({
   muscles: { glutes: 1 },
 })
 
+/** A two-move complex: 20 minutes, as many rounds as possible. */
+export const testComplex = (): SessionPlan => ({
+  template_id: 'ajax-complex', name: 'Ajax complex', kind: 'complex', phase: '', est_minutes: 25, amrap_mins: 20,
+  warmup: [{ exercise_id: 'halo', prescription: '5 each way' }],
+  exercises: [
+    { slot_id: 'clean', exercise_id: 'one-arm-clean', unit: 'reps', per_side: true, maxed: false, sets: 1, target: 5, rest_secs: 0, load_kg: 12 },
+    { slot_id: 'push-up', exercise_id: 'push-up', unit: 'reps', per_side: false, maxed: false, sets: 1, target: 5, rest_secs: 0, load_kg: 0 },
+  ],
+  finisher: null,
+  muscles: { glutes: 1 },
+})
+
 export function memoryStorage() {
   const m = new Map<string, string>()
   return {

@@ -1,7 +1,7 @@
 // Pull family: rows and curls. Angles: rig.ts (0 down, 90 forward, 180 up);
 // <seg>Out swings a limb toward its own side, negative across the body.
 import type { Move, Pose } from '../rig'
-import { FLAT_FEET, plank, stand } from './base'
+import { FLAT_FEET, lying, plank, stand } from './base'
 
 // Hinged over with a flat back, knees soft.
 const hinged: Pose = { ...stand, torso: 102, thighL: 24, thighR: 24, shinL: -8, shinR: -8 }
@@ -75,6 +75,18 @@ export const PULL: Record<string, Move> = {
     frames: [
       { pose: { ...stand, armL: 12, armR: 12, armLOut: -2, armROut: -2, forearmL: 25, forearmR: 25, forearmLOut: -18, forearmROut: -18 }, hold: 400, move: 900, effort: 0.4 },
       { pose: { ...stand, armL: 4, armR: 4, armLOut: -2, armROut: -2, forearmL: 150, forearmR: 150, forearmLOut: -18, forearmROut: -18 }, hold: 300, move: 1300, effort: 1 },
+    ],
+  },
+
+  // On the back, knees bent, both hands on the horns: from over the chest, an
+  // arc back behind the head with long arms, upper arms by the ears, then back.
+  'kb-pullover': {
+    grounded: ['pelvis', 'head', 'heelL', 'heelR'],
+    bell: { hand: 'both', style: 'horns' },
+    camera: { pitch: 30 },
+    frames: [
+      { pose: { ...lying, armL: 180, armR: 180, armLOut: -8, armROut: -8, forearmL: 186, forearmR: 186, forearmLOut: -16, forearmROut: -16 }, hold: 400, move: 1500, effort: 0.4 },
+      { pose: { ...lying, armL: 252, armR: 252, armLOut: -8, armROut: -8, forearmL: 258, forearmR: 258, forearmLOut: -16, forearmROut: -16 }, hold: 300, move: 1200, effort: 1 },
     ],
   },
 

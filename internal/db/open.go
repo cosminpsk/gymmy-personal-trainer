@@ -39,9 +39,10 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 	return sqlDB, nil
 }
 
-// Migrate applies all pending goose migrations from fsys.
-func Migrate(ctx context.Context, sqlDB *sql.DB, fsys fs.FS) error {
-	p, err := goose.NewProvider(goose.DialectSQLite3, sqlDB, fsys)
+// Migrate applies all pending goose migrations: the SQL files in fsys and the
+// Go migrations in gos.
+func Migrate(ctx context.Context, sqlDB *sql.DB, fsys fs.FS, gos ...*goose.Migration) error {
+	p, err := goose.NewProvider(goose.DialectSQLite3, sqlDB, fsys, goose.WithGoMigrations(gos...))
 	if err != nil {
 		return err
 	}

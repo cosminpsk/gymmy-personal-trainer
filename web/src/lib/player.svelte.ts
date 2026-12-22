@@ -3,7 +3,13 @@
 import { Outbox, outbox as defaultOutbox } from './outbox.svelte'
 import type { Rating, SessionPayload, SessionPlan, SessionSaved } from './types'
 
-export type Step = { kind: 'warmup' } | { kind: 'exercise'; index: number } | { kind: 'finisher' } | { kind: 'summary' }
+export type Step = { kind: 'warmup' } | { kind: 'exercise'; index: number } | { kind: 'amrap' } | { kind: 'finisher' } | { kind: 'summary' }
+
+/** A complex's clock: running while endsAt is set, otherwise paused with leftMs to go. */
+export interface AmrapClock {
+  endsAt: number | null
+  leftMs: number
+}
 
 export interface ActiveWorkout {
   clientId: string
@@ -16,6 +22,8 @@ export interface ActiveWorkout {
   ratings: (Rating | null)[]
   restEndsAt: number | null
   finisher: { roundsDone: number; rating: Rating | null } | null
+  /** Complexes only. Each round done logs one set of its target on every move. */
+  amrap?: AmrapClock | null
 }
 
 interface Storage {
@@ -51,20 +59,21 @@ export class Player {
   }
 
   start(plan: SessionPlan, today: string) {
-    const n = plan.exercises.length
     this.result = null
     this.active = {
       clientId: this.#newId(),
       date: today,
       startedAt: new Date(this.#now()).toISOString(),
       plan,
-      step: plan.warmup?.length ? { kind: 'warmup' } : n ? { kind: 'exercise', index: 0 } : { kind: 'summary' },
+      step: { kind: 'summary' },
       warmupDone: (plan.warmup ?? []).map(() => false),
       sets: plan.exercises.map(() => []),
       ratings: plan.exercises.map(() => null),
       restEndsAt: null,
       finisher: plan.finisher ? { roundsDone: 0, rating: null } : null,
+      amrap: plan.amrap_mins ? { endsAt: null, leftMs: plan.amrap_mins * 60_000 } : null,
     }
+    this.active.step = this.#steps()[0]
     this.#save()
   }
 
@@ -143,7 +152,8 @@ export class Player {
     const a = this.active!
     const out: Step[] = []
     if (a.plan.warmup?.length) out.push({ kind: 'warmup' })
-    a.plan.exercises.forEach((_, index) => out.push({ kind: 'exercise', index }))
+    if (a.plan.amrap_mins) out.push({ kind: 'amrap' })
+    else a.plan.exercises.forEach((_, index) => out.push({ kind: 'exercise', index }))
     if (a.plan.finisher) out.push({ kind: 'finisher' })
     out.push({ kind: 'summary' })
     return out
@@ -184,6 +194,56 @@ export class Player {
   rateFinisher(r: Rating) {
     if (!this.active?.finisher) return
     this.active.finisher.rating = r
+    this.#save()
+  }
+
+  /** Milliseconds left on a complex's clock (0 when time is up). */
+  amrapLeft(): number {
+    const c = this.active?.amrap
+    if (!c) return 0
+    return c.endsAt === null ? c.leftMs : Math.max(0, c.endsAt - this.#now())
+  }
+
+  /** Starts or resumes the complex's clock. */
+  amrapGo() {
+    const c = this.active?.amrap
+    if (!c || c.endsAt !== null || c.leftMs <= 0) return
+    c.endsAt = this.#now() + c.leftMs
+    this.#save()
+  }
+
+  amrapPause() {
+    const c = this.active?.amrap
+    if (!c || c.endsAt === null) return
+    c.leftMs = this.amrapLeft()
+    c.endsAt = null
+    this.#save()
+  }
+
+  /** One full round of the complex: a set at target on every move. */
+  amrapRound() {
+    const a = this.active
+    if (!a?.amrap) return
+    a.plan.exercises.forEach((e, i) => a.sets[i].push(e.target))
+    this.#save()
+  }
+
+  amrapUndo() {
+    const a = this.active
+    if (!a?.amrap) return
+    a.sets.forEach((s) => s.pop())
+    this.#save()
+  }
+
+  /** Rounds done in a complex. */
+  amrapRounds(): number {
+    return Math.max(0, ...(this.active?.sets.map((s) => s.length) ?? []))
+  }
+
+  /** One rating for the whole complex, kept on every move. */
+  rateAll(r: Rating) {
+    if (!this.active) return
+    this.active.ratings = this.active.ratings.map(() => r)
     this.#save()
   }
 

@@ -59,9 +59,14 @@ func Week(today string, sch Schedule, sessions []SessionResult) []WeekDay {
 	return out
 }
 
+// perWeek counts the programme's sessions per week. Complexes are extra and
+// don't count toward the weekly target.
 func perWeek(sessions []SessionResult) map[string]int {
 	m := map[string]int{}
 	for _, s := range sessions {
+		if s.Kind == "complex" {
+			continue
+		}
 		m[WeekStart(s.Date)]++
 	}
 	return m

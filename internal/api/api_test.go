@@ -182,3 +182,47 @@ func TestCatalogServed(t *testing.T) {
 		t.Errorf("catalog = %d (%d bytes)", code, len(raw))
 	}
 }
+
+func TestComplexIsDailyAndOutsideTheProgramme(t *testing.T) {
+	hs := newHarness(t, "2026-12-08 07:00") // a Tuesday: rest day
+	hs.setup()
+	today := hs.must(200, "GET", "/api/today", nil)
+	cx := today["complexes"].([]any)
+	if len(cx) != 1 {
+		t.Fatalf("complexes = %v", cx)
+	}
+	ajax := cx[0].(M)
+	if ajax["template_id"] != "ajax-complex" || ajax["kind"] != "complex" || num(ajax["amrap_mins"]) != 20 || len(ajax["exercises"].([]any)) != 8 {
+		t.Fatalf("ajax = %v", ajax)
+	}
+	body := sessionFromPlan("x-1", "2026-12-08", ajax, -1, "ok")
+	for _, e := range body["exercises"].([]M) { // six rounds
+
+		v := int(e["target"].(float64))
+		e["sets"] = []int{v, v, v, v, v, v}
+	}
+	saved := hs.must(201, "POST", "/api/sessions", body)
+	if len(saved["changes"].([]any)) != 0 || saved["phase_complete_now"] != false {
+		t.Errorf("saved = %v", saved)
+	}
+	after := hs.must(200, "GET", "/api/today", nil)
+	if d := after["today"].(M)["done"].([]any); len(d) != 1 || d[0] != "complex" {
+		t.Errorf("today.done = %v", d)
+	}
+	if a := after["complexes"].([]any)[0].(M); num(a["best_rounds"]) != 6 || num(a["last_rounds"]) != 6 {
+		t.Errorf("rounds = %v/%v", a["best_rounds"], a["last_rounds"])
+	}
+	if p := after["plan"].(M); p["template_id"] != "foundation-a" || num(planExercise(p, "hinge")["target"]) != 8 {
+		t.Errorf("the complex moved the programme on: %v", p["template_id"])
+	}
+	g := after["gate"].(M)
+	if num(g["sessions"]) != 0 || g["benchmarks"].([]any)[0].(M)["best"] != "" {
+		t.Errorf("gate counted the complex: %v", g)
+	}
+	full := hs.must(200, "GET", "/api/sessions/"+str(saved["id"]), nil)
+	if full["kind"] != "complex" || full["name"] != "Ajax complex" || full["phase"] != "foundation" {
+		t.Errorf("stored = %v %v %v", full["kind"], full["name"], full["phase"])
+	}
+	// a second one the same day is fine
+	hs.must(201, "POST", "/api/sessions", sessionFromPlan("x-2", "2026-12-08", ajax, -1, ""))
+}

@@ -1,7 +1,7 @@
 // Hinge family: deadlift variations, swings, single-leg hinges, clean, high
 // pull and glute bridges. Angles: rig.ts (0 down, 90 forward, 180 up);
 // <seg>Out swings a limb toward its own side, negative across the body.
-import type { Move, Pose } from '../rig'
+import { lerpPose, type Frame, type Move, type Pose } from '../rig'
 import { FEET, FLAT_FEET, lying, stand } from './base'
 
 // Feet a little wider than the hips for swings.
@@ -24,6 +24,31 @@ const float: Pose = {
 export const hikeL: Pose = { ...hike, armR: 0, forearmR: 0, armROut: 6, forearmROut: 6, armLOut: -16, forearmLOut: -14 }
 const floatL: Pose = { ...float, armR: 0, forearmR: 0, armROut: 6, forearmROut: 6, armLOut: -14, forearmLOut: -8 }
 const hikeR: Pose = { ...hike, armL: 0, forearmL: 0, armLOut: 6, forearmLOut: 6, armROut: -16, forearmROut: -14 }
+
+// American swing: past the float the arms carry the bell on overhead, arms by
+// the ears and the bell bottom to the ceiling. The hips finish their snap by
+// the float, then only the arms move. The stroke is sampled into evenly paced
+// frames, eased over the whole way up (or down), so the bell doesn't stall at
+// the float as it would between two eased keyframes.
+const overhead: Pose = {
+  ...float,
+  armL: 172, forearmL: 176, armR: 172, forearmR: 176,
+  armLOut: -6, armROut: -6, forearmLOut: -6, forearmROut: -6,
+}
+const americanAt = (s: number): Pose => (s < 0.5 ? lerpPose(hike, float, 2 * s) : lerpPose(float, overhead, 2 * s - 1))
+const easeInOut = (k: number) => 0.5 - Math.cos(Math.PI * k) / 2
+const STROKE_STEPS = 8
+function stroke(from: number, to: number, ms: number, effort: number): Frame[] {
+  return Array.from({ length: STROKE_STEPS }, (_, k) => ({
+    pose: americanAt(from + (to - from) * easeInOut(k / STROKE_STEPS)),
+    hold: 0,
+    move: ms / STROKE_STEPS,
+    effort,
+    linear: true,
+  }))
+}
+const americanFrames: Frame[] = [...stroke(0, 1, 720, 1), ...stroke(1, 0, 720, 0.6)]
+americanFrames[STROKE_STEPS] = { ...americanFrames[STROKE_STEPS], hold: 150 } // a beat overhead
 
 // Standing on the left leg with the right hip and knee straight back.
 const swingTiming = { hike: 480, float: 480 }
@@ -61,6 +86,14 @@ export const HINGE: Record<string, Move> = {
       { pose: hikeL, hold: 0, move: swingTiming.hike, effort: 0.6 },
       { pose: floatL, hold: 120, move: swingTiming.float, effort: 1 },
     ],
+  },
+
+  // Swing it on up to overhead with straight arms, ribs down.
+  'american-swing': {
+    anchor3: 'heelL',
+    ...FLAT_FEET,
+    bell: { hand: 'both', style: 'swing' },
+    frames: americanFrames,
   },
 
   // Let go at the float and catch it with the other hand.

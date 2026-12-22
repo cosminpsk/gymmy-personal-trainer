@@ -7,11 +7,11 @@
   import SetChips from '../components/SetChips.svelte'
   import WorkoutSummary from '../components/WorkoutSummary.svelte'
   import { moveOn } from '../lib/controls'
-  import { fmtDuration, fmtTarget } from '../lib/format'
+  import { fmtDuration, fmtReps, fmtTarget } from '../lib/format'
   import { player } from '../lib/player.svelte'
   import { go } from '../lib/router.svelte'
   import { app } from '../lib/state.svelte'
-  import { keepAwake } from '../lib/timer'
+  import { beep, buzz, keepAwake } from '../lib/timer'
 
   if (!player.active) player.resume()
 
@@ -27,7 +27,8 @@
   let saveError = $state('')
   let circuitRestEnds = $state<number | null>(null)
 
-  const totalSteps = $derived(a ? (a.plan.warmup?.length ? 1 : 0) + a.plan.exercises.length + (a.plan.finisher ? 1 : 0) : 0)
+  const amrap = $derived(!!a?.plan.amrap_mins)
+  const totalSteps = $derived(a ? (a.plan.warmup?.length ? 1 : 0) + (amrap ? 1 : a.plan.exercises.length) + (a.plan.finisher ? 1 : 0) : 0)
   const stepNo = $derived.by(() => {
     if (!a) return 0
     const w = a.plan.warmup?.length ? 1 : 0
@@ -36,6 +37,8 @@
         return 0
       case 'exercise':
         return w + a.step.index
+      case 'amrap':
+        return w
       case 'finisher':
         return w + a.plan.exercises.length
       default:
@@ -48,6 +51,36 @@
   const logged = $derived(a && exIndex >= 0 ? a.sets[exIndex] : [])
   const allLogged = $derived(!!planned && logged.length >= planned.sets)
   const forward = $derived(planned ? moveOn(logged.length, planned.sets) : 'skip')
+
+  // The complex's clock. It runs from a timestamp kept with the workout, so it
+  // carries on while the phone is locked; this only redraws it.
+  let now = $state(Date.now())
+  let shown = $state(0) // which move's figure shows
+  const running = $derived(a?.amrap?.endsAt != null)
+  const leftMs = $derived.by(() => {
+    void now
+    return a?.amrap ? player.amrapLeft() : 0
+  })
+  const left = $derived(Math.ceil(leftMs / 1000))
+  const rounds = $derived(a ? Math.max(0, ...a.sets.map((x) => x.length)) : 0)
+  const timeUp = $derived(!!a?.amrap && left === 0)
+  const shownEx = $derived(a && amrap ? app.exercise(a.plan.exercises[shown]?.exercise_id ?? '') : undefined)
+  let lastTick = -1
+
+  $effect(() => {
+    if (!running) return
+    const t = setInterval(() => (now = Date.now()), 250)
+    return () => clearInterval(t)
+  })
+  $effect(() => {
+    if (!running || left === lastTick) return
+    lastTick = left
+    if (left > 0 && left <= 3 && sound) beep('tick')
+    if (left > 0) return
+    if (sound) beep('done')
+    buzz([300, 100, 300])
+    player.amrapPause() // stops the clock at 0:00
+  })
 
   $effect(() => {
     // collapse the how-to when moving to another exercise
@@ -177,6 +210,65 @@
             </div>
           </section>
         </div>
+      {:else if a.step.kind === 'amrap' && a.amrap}
+        {@const best = a.plan.best_rounds ?? 0}
+        <div class="two">
+          <section class="look">
+            {#if shownEx}
+              <ExerciseVisual ex={shownEx} />
+              <p class="shown-cap"><a href="#/library/{shownEx.id}">{shownEx.name}</a><span class="muted">Tap a move to see it</span></p>
+            {/if}
+          </section>
+
+          <section class="do stack">
+            <div>
+              <p class="muted">{a.plan.amrap_mins}-minute AMRAP</p>
+              <h1>{a.plan.name}</h1>
+              <p class="muted">Go through the moves in order, then start again. Rest whenever you need to.</p>
+            </div>
+
+            <div class="clock-card" class:running class:up={timeUp}>
+              <p class="clock num" role="timer" aria-label="{fmtDuration(left)} left">{fmtDuration(left)}</p>
+              {#if timeUp}
+                <p class="phase">Time! Log the round if you finished it.</p>
+              {:else if running}
+                <button class="btn big block" onclick={() => player.amrapPause()}><Icon name="pause" />Pause</button>
+              {:else}
+                <button class="btn primary big block" onclick={() => player.amrapGo()}><Icon name="play" />{leftMs < a.plan.amrap_mins! * 60_000 ? 'Resume' : 'Start the clock'}</button>
+              {/if}
+            </div>
+
+            <ol class="circuit complex">
+              {#each a.plan.exercises as e, i (e.slot_id)}
+                <li class:shown={i === shown}>
+                  <button class="move" onclick={() => (shown = i)}>
+                    <span class="name">{app.exName(e.exercise_id)}</span>
+                    <span class="num">{fmtReps(e.target, e.unit, e.per_side)}</span>
+                  </button>
+                </li>
+              {/each}
+            </ol>
+
+            <div class="round-row">
+              <p class="rounds"><span class="num">{rounds}</span> round{rounds === 1 ? '' : 's'}{#if best}<span class="muted">, best {best}</span>{/if}</p>
+              <button class="btn primary big block" onclick={() => player.amrapRound()}><Icon name="check" />Round {rounds + 1} done</button>
+              {#if rounds}
+                <button class="link" onclick={() => player.amrapUndo()}><Icon name="undo-2" size={16} />Undo last round</button>
+              {/if}
+            </div>
+
+            {#if rounds}
+              <RatingPicker value={a.ratings[0]} onrate={(r) => player.rateAll(r)} label="How was it?" />
+            {/if}
+
+            <div class="nav">
+              <button class="btn" onclick={() => player.back()}><Icon name="chevron-left" />Back</button>
+              <button class="btn grow" class:primary={rounds > 0} onclick={() => { player.amrapPause(); player.next() }}>
+                Finish<Icon name="chevron-right" />
+              </button>
+            </div>
+          </section>
+        </div>
       {:else if a.step.kind === 'finisher' && a.plan.finisher && a.finisher}
         {@const f = a.plan.finisher}
         <section class="stack">
@@ -221,12 +313,19 @@
       {:else if a.step.kind === 'summary'}
         <section class="stack">
           <h1>Finish workout</h1>
+          {#if amrap}
+            <p class="rounds"><span class="num">{rounds}</span> round{rounds === 1 ? '' : 's'} in {a.plan.amrap_mins} minutes</p>
+          {/if}
           <ul class="review">
             {#each a.plan.exercises as e, i (e.slot_id)}
               <li>
-                <button class="row-btn" onclick={() => player.goTo({ kind: 'exercise', index: i })}>
+                <button class="row-btn" onclick={() => player.goTo(amrap ? { kind: 'amrap' } : { kind: 'exercise', index: i })}>
                   <span>{app.exName(e.exercise_id)}</span>
-                  <span class="num">{a.sets[i].length ? `${a.sets[i].length} of ${e.sets} sets` : 'Skipped'}</span>
+                  {#if amrap}
+                    <span class="num">{a.sets[i].reduce((x, y) => x + y, 0)}{e.per_side ? ' / side' : ''}</span>
+                  {:else}
+                    <span class="num">{a.sets[i].length ? `${a.sets[i].length} of ${e.sets} sets` : 'Skipped'}</span>
+                  {/if}
                 </button>
               </li>
             {/each}
@@ -456,6 +555,76 @@
   .rounds .num {
     font-size: 2.6rem;
     color: var(--chalk);
+  }
+  .clock-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    border-radius: var(--r-lg);
+    background: var(--plate);
+    border: 2px solid transparent;
+  }
+  .clock-card.running {
+    border-color: var(--effort);
+  }
+  .clock-card .clock {
+    font-size: 5.5rem;
+    line-height: 1;
+  }
+  .clock-card.running .clock,
+  .clock-card.up .clock {
+    color: var(--effort);
+  }
+  .clock-card .phase {
+    font-weight: 700;
+  }
+  .circuit.complex {
+    padding-left: 0;
+    list-style: none;
+    counter-reset: move;
+  }
+  .circuit.complex li {
+    padding: 0;
+    counter-increment: move;
+  }
+  .move {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: var(--tap);
+    padding: 8px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .move .name::before {
+    content: counter(move) '. ';
+    color: var(--dust);
+  }
+  .move .name {
+    font-weight: 700;
+  }
+  .circuit.complex li.shown .name {
+    color: var(--effort);
+  }
+  .round-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shown-cap {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: var(--fs-sm);
+  }
+  .shown-cap a {
+    font-weight: 700;
+    text-decoration: none;
   }
   .review {
     list-style: none;

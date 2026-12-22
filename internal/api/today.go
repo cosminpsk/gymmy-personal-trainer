@@ -84,19 +84,20 @@ type todayView struct {
 }
 
 type todayResp struct {
-	Date          string                `json:"date"`
-	Settings      store.Settings        `json:"settings"`
-	Phase         phaseView             `json:"phase"`
-	Gate          programme.GateStatus  `json:"gate"`
-	PhaseComplete bool                  `json:"phase_complete"`
-	Today         todayView             `json:"today"`
-	Plan          programme.SessionPlan `json:"plan"`
-	Practice      programme.SessionPlan `json:"practice"`
-	Week          []programme.WeekDay   `json:"week"`
-	Target        int                   `json:"target"`
-	StreakWeeks   int                   `json:"streak_weeks"`
-	Offer         *programme.Offer      `json:"offer"`
-	SwingUnlocked bool                  `json:"swing_unlocked"`
+	Date          string                  `json:"date"`
+	Settings      store.Settings          `json:"settings"`
+	Phase         phaseView               `json:"phase"`
+	Gate          programme.GateStatus    `json:"gate"`
+	PhaseComplete bool                    `json:"phase_complete"`
+	Today         todayView               `json:"today"`
+	Plan          programme.SessionPlan   `json:"plan"`
+	Practice      programme.SessionPlan   `json:"practice"`
+	Complexes     []programme.SessionPlan `json:"complexes"` // offered every day
+	Week          []programme.WeekDay     `json:"week"`
+	Target        int                     `json:"target"`
+	StreakWeeks   int                     `json:"streak_weeks"`
+	Offer         *programme.Offer        `json:"offer"`
+	SwingUnlocked bool                    `json:"swing_unlocked"`
 }
 
 // snapshot is everything derived from settings, phase and history.
@@ -153,6 +154,10 @@ func (s *Server) getToday(w http.ResponseWriter, r *http.Request) {
 		StreakWeeks:   programme.StreakWeeks(today, sch, sn.results),
 		Offer:         programme.StepUpOffer(sn.phase.Phase, sch, sn.phase.LastChange, today, sn.results, sn.settings.OfferDismissedWeek),
 		SwingUnlocked: programme.SwingUnlocked(s.cat, sn.results),
+		Complexes:     []programme.SessionPlan{},
+	}
+	for _, id := range s.cat.Complexes {
+		resp.Complexes = append(resp.Complexes, programme.Complex(s.cat, id, sn.results, sn.settings.BellKg))
 	}
 	if slices.Contains(sch.StrengthDays, programme.Weekday(today)) {
 		resp.Today.Kind = "strength"

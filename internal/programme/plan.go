@@ -39,6 +39,9 @@ type SessionPlan struct {
 	Kind       string               `json:"kind"`
 	Phase      string               `json:"phase"`
 	EstMinutes int                  `json:"est_minutes"`
+	AmrapMins  int                  `json:"amrap_mins,omitempty"`
+	BestRounds int                  `json:"best_rounds,omitempty"` // complexes: most rounds logged so far
+	LastRounds int                  `json:"last_rounds,omitempty"` // complexes: rounds the last time
 	Warmup     []catalog.WarmupItem `json:"warmup"`
 	Exercises  []PlannedExercise    `json:"exercises"`
 	Finisher   *PlannedFinisher     `json:"finisher"`
@@ -106,6 +109,35 @@ func NextPractice(c *catalog.Catalog, sessions []SessionResult, st State, bellKg
 	}
 	tpl, _ := c.Template(c.Practice[n%len(c.Practice)])
 	return build(c, tpl, State{}, SwingUnlocked(c, sessions), bellKg)
+}
+
+// Complex plans a complex (an AMRAP outside the programme): every slot at its
+// fixed reps per round, with the warm-up and the rounds logged before.
+func Complex(c *catalog.Catalog, id string, sessions []SessionResult, bellKg float64) SessionPlan {
+	tpl, ok := c.Template(id)
+	if !ok || tpl.Kind != "complex" {
+		return SessionPlan{}
+	}
+	plan := build(c, tpl, State{}, true, bellKg)
+	plan.AmrapMins = tpl.AmrapMins
+	plan.Warmup = c.Warmup
+	for _, s := range sessions {
+		if s.TemplateID == id {
+			plan.LastRounds = Rounds(s)
+			plan.BestRounds = max(plan.BestRounds, plan.LastRounds)
+		}
+	}
+	return plan
+}
+
+// Rounds is the number of rounds in a logged complex: each round logs one set
+// on every move, so it's the longest list of sets.
+func Rounds(s SessionResult) int {
+	n := 0
+	for _, r := range s.Exercises {
+		n = max(n, len(r.Done))
+	}
+	return n
 }
 
 func build(c *catalog.Catalog, tpl catalog.Template, st State, unlocked bool, bellKg float64) SessionPlan {
@@ -198,8 +230,8 @@ func Gate(c *catalog.Catalog, phase, phaseStart, today string, sessions []Sessio
 		Final: c.NextPhase(phase) == "", Benchmarks: []BenchmarkStatus{}}
 	var since []SessionResult
 	for _, s := range sessions {
-		if s.Date < phaseStart {
-			continue
+		if s.Date < phaseStart || s.Kind == "complex" {
+			continue // a complex's fixed reps per round aren't a test of the benchmarks
 		}
 		since = append(since, s)
 		if s.Kind == "strength" && s.Phase == phase {

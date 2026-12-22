@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Outbox } from './outbox.svelte'
 import { Player } from './player.svelte'
-import { memoryStorage, testPlan } from './testdata'
+import { memoryStorage, testComplex, testPlan } from './testdata'
 import type { SessionSaved } from './types'
 
 const saved: SessionSaved = { id: 7, changes: [], swing_unlocked_now: false, phase_complete_now: false }
@@ -156,6 +156,61 @@ describe('Player', () => {
     expect(storage.getItem('gymmy.active')).toBeNull()
     expect(p.result?.saved).toEqual(saved)
     expect(p.result?.payload.exercises[0].sets).toEqual([8])
+  })
+
+  it('a complex goes warm-up, AMRAP, summary', () => {
+    const { p } = setup()
+    p.start(testComplex(), '2026-12-08')
+    expect(p.active?.step).toEqual({ kind: 'warmup' })
+    p.next()
+    expect(p.active?.step).toEqual({ kind: 'amrap' })
+    p.next()
+    expect(p.active?.step).toEqual({ kind: 'summary' })
+    p.start({ ...testComplex(), warmup: null }, '2026-12-08')
+    expect(p.active?.step).toEqual({ kind: 'amrap' })
+  })
+
+  it('the AMRAP clock runs from timestamps and pauses', () => {
+    const { p, tick, storage } = setup()
+    p.start(testComplex(), '2026-12-08')
+    expect(p.amrapLeft()).toBe(20 * 60_000)
+    p.amrapGo()
+    tick(90_000)
+    expect(p.amrapLeft()).toBe(20 * 60_000 - 90_000)
+    p.amrapPause()
+    tick(60_000)
+    expect(p.amrapLeft()).toBe(20 * 60_000 - 90_000)
+    p.amrapGo()
+    const b = setup(storage) // the phone locks; the clock keeps going
+    b.p.resume()
+    expect(b.p.active?.amrap?.endsAt).toBe(p.active?.amrap?.endsAt)
+    tick(30 * 60_000)
+    expect(p.amrapLeft()).toBe(0)
+  })
+
+  it('each round logs a set at target on every move', () => {
+    const { p } = setup()
+    p.start(testComplex(), '2026-12-08')
+    p.next()
+    p.amrapRound()
+    p.amrapRound()
+    p.amrapRound()
+    p.amrapUndo()
+    expect(p.amrapRounds()).toBe(2)
+    p.rateAll('ok')
+    const out = p.toPayload('2026-12-08T07:25:00.000Z')
+    expect(out.kind).toBe('complex')
+    expect(out.finisher).toBeNull()
+    expect(out.exercises.map((e) => [e.exercise_id, e.sets, e.rating])).toEqual([
+      ['one-arm-clean', [5, 5], 'ok'],
+      ['push-up', [5, 5], 'ok'],
+    ])
+  })
+
+  it('a plan with only a finisher starts at the finisher, not the summary', () => {
+    const { p } = setup()
+    p.start({ ...testPlan(), warmup: null, exercises: [] }, '2026-12-07')
+    expect(p.active?.step).toEqual({ kind: 'finisher' })
   })
 
   it('discard drops the workout', () => {

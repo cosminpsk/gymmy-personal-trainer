@@ -320,6 +320,47 @@
    "video": "https://www.youtube.com/results?search_query=kettlebell+hand+to+hand+swing"
   },
   {
+   "id": "american-swing",
+   "name": "American swing",
+   "pattern": "hinge",
+   "primary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondary": [
+    "front_delts",
+    "lower_back",
+    "abs",
+    "lats_upper_back",
+    "forearms"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Set up as for a two-hand swing: feet a little wider than your hips, the bell a foot in front, both hands on the handle.",
+    "Hike the bell back high between your thighs.",
+    "Snap your hips forward hard. As the bell floats up, keep guiding it with straight arms until it's overhead, bottom pointing at the ceiling.",
+    "Stand tall at the top: ribs down, glutes squeezed, arms by your ears. Don't lean back to get it there.",
+    "Let it fall in the same arc, wait for it, and hinge back into the next hike.",
+    "Only go as high as you can with your ribs down; stopping at eye level is fine if your shoulders are tight."
+   ],
+   "cues": [
+    "The hips drive it, the arms only guide",
+    "Ribs down at the top",
+    "Bell bottom to the ceiling",
+    "Breathe out at the top"
+   ],
+   "mistakes": [
+    "Arching the lower back to get the bell overhead",
+    "Lifting it with the arms instead of snapping the hips",
+    "Squatting instead of hinging",
+    "Bent elbows at the top, so the bell wobbles"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+american+swing+form"
+  },
+  {
    "id": "kickstand-rdl",
    "name": "Kickstand deadlift",
    "pattern": "hinge",
@@ -1299,6 +1340,43 @@
    "easier": "kb-curl",
    "harder": "",
    "video": "https://www.youtube.com/results?search_query=one+arm+kettlebell+hammer+curl"
+  },
+  {
+   "id": "kb-pullover",
+   "name": "Kettlebell pullover",
+   "pattern": "pull",
+   "primary": [
+    "lats_upper_back",
+    "chest"
+   ],
+   "secondary": [
+    "triceps",
+    "abs",
+    "front_delts"
+   ],
+   "load": "kb",
+   "per_side": false,
+   "steps": [
+    "Lie on your back with knees bent and feet flat. Hold the bell by the horns over your chest, arms long with a soft bend in the elbows.",
+    "Press your lower back into the floor and brace.",
+    "Keeping the elbow bend fixed, lower the bell in an arc behind your head until your upper arms are by your ears, just off the floor.",
+    "Pull it back along the same arc until it's over your chest again.",
+    "Move slowly; the bell should never touch the floor or your head."
+   ],
+   "cues": [
+    "Lower back stays down",
+    "Long arms, soft elbows",
+    "Pull from the armpits",
+    "Slow on the way back"
+   ],
+   "mistakes": [
+    "Arching the back as the bell goes overhead",
+    "Bending the elbows so it turns into a triceps extension",
+    "Letting the bell drop fast behind the head"
+   ],
+   "easier": "",
+   "harder": "",
+   "video": "https://www.youtube.com/results?search_query=kettlebell+pullover+lying+form"
   },
   {
    "id": "dead-bug",
@@ -2923,6 +3001,145 @@
      "unlock": ""
     }
    ]
+  },
+  {
+   "id": "ajax-complex",
+   "name": "Ajax complex",
+   "phase": "",
+   "kind": "complex",
+   "est_minutes": 25,
+   "amrap_mins": 20,
+   "finisher": "",
+   "slots": [
+    {
+     "id": "clean",
+     "chain": [
+      "one-arm-clean"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "squat",
+     "chain": [
+      "goblet-squat"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "swing",
+     "chain": [
+      "two-hand-swing"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "american-swing",
+     "chain": [
+      "american-swing"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 10,
+      "max": 10,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "curl",
+     "chain": [
+      "kb-curl"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "triceps",
+     "chain": [
+      "overhead-triceps-extension"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "pullover",
+     "chain": [
+      "kb-pullover"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    },
+    {
+     "id": "push-up",
+     "chain": [
+      "push-up"
+     ],
+     "scheme": {
+      "min_sets": 1,
+      "max_sets": 1,
+      "min": 5,
+      "max": 5,
+      "step": 0,
+      "unit": "reps",
+      "rest_secs": 0
+     },
+     "unlock": ""
+    }
+   ]
   }
  ],
  "finishers": [
@@ -3138,5 +3355,8 @@
   "practice-mobility",
   "practice-swing",
   "practice-carry"
+ ],
+ "complexes": [
+  "ajax-complex"
  ]
 }

@@ -25,8 +25,11 @@ export interface PlannedFinisher {
   id: string; name: string; format: 'intervals' | 'circuit'; exercise_ids: string[]; notes: string[] | null
   level: number; levels: number; rounds: number; work_secs: number; rest_secs: number
 }
+export type Kind = 'strength' | 'practice' | 'complex'
 export interface SessionPlan {
-  template_id: string; name: string; kind: 'strength' | 'practice'; phase: string; est_minutes: number
+  template_id: string; name: string; kind: Kind; phase: string; est_minutes: number
+  /** Complexes: the time cap, and the rounds logged before. */
+  amrap_mins?: number; best_rounds?: number; last_rounds?: number
   warmup: WarmupItem[] | null; exercises: PlannedExercise[]; finisher: PlannedFinisher | null
   muscles: Record<string, number>
 }
@@ -47,7 +50,7 @@ export interface Today {
   phase: { id: string; name: string; week: number; started_on: string }
   gate: GateStatus; phase_complete: boolean
   today: { kind: 'strength' | 'rest'; done: string[] }
-  plan: SessionPlan; practice: SessionPlan; week: WeekDay[]; target: number
+  plan: SessionPlan; practice: SessionPlan; complexes: SessionPlan[]; week: WeekDay[]; target: number
   streak_weeks: number; offer: Offer | null; swing_unlocked: boolean
 }
 
@@ -59,7 +62,7 @@ export interface FinisherPayload {
   finisher_id: string; level: number; rounds_planned: number; rounds_done: number; rating: Rating | ''
 }
 export interface SessionPayload {
-  client_id: string; date: string; kind: 'strength' | 'practice'; template_id: string; phase: string
+  client_id: string; date: string; kind: Kind; template_id: string; phase: string
   started_at: string; finished_at: string; notes: string
   exercises: ExercisePayload[]; finisher: FinisherPayload | null
 }

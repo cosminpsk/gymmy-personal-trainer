@@ -24,6 +24,8 @@
   const volume = $derived(
     s ? s.exercises.reduce((t, e) => t + (e.unit === 'reps' ? e.sets.reduce((a, b) => a + b, 0) * (e.per_side ? 2 : 1) * e.load_kg : 0), 0) : 0,
   )
+  const complex = $derived(s?.kind === 'complex')
+  const rounds = $derived(s ? Math.max(0, ...s.exercises.map((e) => e.sets.length)) : 0)
   const ratingText = { easy: 'Too easy', ok: 'Just right', hard: 'Too hard', '': '' } as const
   const finisherName = $derived(app.catalog?.finishers?.find((f) => f.id === s?.finisher?.finisher_id)?.name ?? 'Finisher')
 
@@ -52,6 +54,7 @@
       <p class="muted">{fmtDate(s.date)}</p>
       <h1>{s.name}</h1>
       <p class="stats">
+        {#if complex}<span><span class="num">{rounds}</span> rounds</span>{/if}
         <span><span class="num">{minutes}</span> min</span>
         {#if volume}<span><span class="num">{fmtKg(volume)}</span> moved</span>{/if}
       </p>
@@ -64,7 +67,9 @@
             <a href="#/library/{e.exercise_id}" class="name">{app.exName(e.exercise_id)}</a>
             {#if e.rating}<span class="rating {e.rating}">{ratingText[e.rating]}</span>{/if}
           </div>
-          {#if e.sets.length}
+          {#if complex}
+            <p class="sets"><span class="num">{e.sets.reduce((a, b) => a + b, 0)}</span><span class="muted">{e.per_side ? 'per side, ' : ''}{e.target} a round{e.load_kg ? `, ${e.load_kg} kg` : ''}</span></p>
+          {:else if e.sets.length}
             <p class="sets">
               {#each e.sets as v, j (j)}<span class="num" class:short={v < e.target}>{v}</span>{/each}
               <span class="muted">target {e.target_sets} × {e.target}{e.unit === 'secs' ? ' s' : ''}{e.per_side ? ' / side' : ''}{e.load_kg ? `, ${e.load_kg} kg` : ''}</span>

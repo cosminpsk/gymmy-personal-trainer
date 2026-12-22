@@ -228,3 +228,55 @@ func TestSplitIsFinal(t *testing.T) {
 		t.Errorf("split gate = %+v", g)
 	}
 }
+
+func complexDone(date string, rounds int) SessionResult {
+	s := SessionResult{Date: date, TemplateID: "ajax-complex", Kind: "complex", Phase: "foundation"}
+	for _, e := range [][2]any{{"squat", "goblet-squat"}, {"swing", "two-hand-swing"}} {
+		done := make([]int, rounds)
+		for i := range done {
+			done[i] = 10
+		}
+		s.Exercises = append(s.Exercises, ExResult{SlotID: e[0].(string), ExerciseID: e[1].(string), Done: done})
+	}
+	return s
+}
+
+func TestComplexPlan(t *testing.T) {
+	c := cat(t)
+	p := Complex(c, "ajax-complex", nil, 12)
+	want := []string{"one-arm-clean", "goblet-squat", "two-hand-swing", "american-swing", "kb-curl", "overhead-triceps-extension", "kb-pullover", "push-up"}
+	if !slices.Equal(exIDs(p), want) || p.Kind != "complex" || p.AmrapMins != 20 || len(p.Warmup) != 4 {
+		t.Fatalf("plan = %+v", p)
+	}
+	if e := p.Exercises[0]; e.Target != 5 || !e.PerSide || e.LoadKg != 12 {
+		t.Errorf("clean = %+v, want 5 / side with 12 kg", e)
+	}
+	if e := p.Exercises[7]; e.Target != 5 || e.LoadKg != 0 {
+		t.Errorf("push-up = %+v, want 5 bodyweight", e)
+	}
+	if p.BestRounds != 0 || p.LastRounds != 0 {
+		t.Errorf("rounds before any = %d/%d", p.BestRounds, p.LastRounds)
+	}
+	hist := []SessionResult{complexDone("2026-12-07", 5), complexDone("2026-12-08", 7), complexDone("2026-12-09", 6)}
+	if p := Complex(c, "ajax-complex", hist, 12); p.BestRounds != 7 || p.LastRounds != 6 {
+		t.Errorf("best/last = %d/%d, want 7/6", p.BestRounds, p.LastRounds)
+	}
+	if p := Complex(c, "foundation-a", nil, 12); p.TemplateID != "" {
+		t.Errorf("Complex(strength template) = %s", p.TemplateID)
+	}
+}
+
+func TestComplexIsOutsideTheProgramme(t *testing.T) {
+	c := cat(t)
+	hist := []SessionResult{complexDone("2026-12-07", 8), complexDone("2026-12-08", 8)}
+	g := Gate(c, "foundation", "2026-12-01", "2026-12-22", hist)
+	if g.Sessions != 0 || g.Benchmarks[0].Best != "" || g.Benchmarks[3].Met {
+		t.Errorf("gate counted the complex: %+v", g)
+	}
+	if st := Replay(c, hist); len(st.Ex) != 0 {
+		t.Errorf("replay progressed from a complex: %+v", st.Ex)
+	}
+	if p := NextStrength(c, "foundation", "2026-12-01", hist, Replay(c, hist), 12); p.TemplateID != "foundation-a" {
+		t.Errorf("next strength = %s", p.TemplateID)
+	}
+}

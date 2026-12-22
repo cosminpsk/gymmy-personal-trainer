@@ -69,7 +69,7 @@ func run(addr, dbPath string, log *slog.Logger) error {
 		return err
 	}
 	defer sqlDB.Close()
-	if err := db.Migrate(ctx, sqlDB, migrations.FS); err != nil {
+	if err := db.Migrate(ctx, sqlDB, migrations.FS, migrations.Go...); err != nil {
 		return err
 	}
 

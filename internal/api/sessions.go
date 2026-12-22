@@ -37,14 +37,14 @@ func (s *Server) validateSession(in *store.Session, phase string) string {
 	if !validDate(in.Date) {
 		return "date must be YYYY-MM-DD"
 	}
-	if in.Kind != "strength" && in.Kind != "practice" {
-		return `kind must be "strength" or "practice"`
+	if in.Kind != "strength" && in.Kind != "practice" && in.Kind != "complex" {
+		return `kind must be "strength", "practice" or "complex"`
 	}
 	tpl, ok := s.cat.Template(in.TemplateID)
 	if !ok || tpl.Kind != in.Kind {
 		return "unknown template_id"
 	}
-	if in.Kind == "practice" {
+	if in.Kind != "strength" {
 		in.Phase = phase
 	} else if _, ok := s.cat.Phase(in.Phase); !ok {
 		return "unknown phase"

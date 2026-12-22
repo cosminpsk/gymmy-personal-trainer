@@ -56,10 +56,13 @@ type Template struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	Phase      string `json:"phase"`
-	Kind       string `json:"kind"` // strength | practice
+	Kind       string `json:"kind"` // strength | practice | complex
 	EstMinutes int    `json:"est_minutes"`
-	Slots      []Slot `json:"slots"`
-	Finisher   string `json:"finisher"`
+	// AmrapMins is a complex's time cap: as many rounds of the slots, in order,
+	// as fit in this many minutes. Each slot's scheme gives the reps per round.
+	AmrapMins int    `json:"amrap_mins,omitempty"`
+	Slots     []Slot `json:"slots"`
+	Finisher  string `json:"finisher"`
 }
 
 type FinisherLevel struct {
@@ -107,6 +110,7 @@ type Catalog struct {
 	Phases    []Phase      `json:"phases"`
 	Warmup    []WarmupItem `json:"warmup"`
 	Practice  []string     `json:"practice"`
+	Complexes []string     `json:"complexes"` // offered every day, outside the programme
 }
 
 // Load parses the embedded catalog and validates it.
@@ -276,8 +280,14 @@ func (c *Catalog) Validate() error {
 	templates := map[string]Template{}
 	for _, t := range c.Templates {
 		templates[t.ID] = t
-		if t.Kind != "strength" && t.Kind != "practice" {
+		if t.Kind != "strength" && t.Kind != "practice" && t.Kind != "complex" {
 			bad("template %s: kind %q", t.ID, t.Kind)
+		}
+		if (t.Kind == "complex") != (t.AmrapMins > 0) {
+			bad("template %s: amrap_mins %d with kind %q", t.ID, t.AmrapMins, t.Kind)
+		}
+		if t.Kind == "complex" && t.Finisher != "" {
+			bad("template %s: a complex has no finisher", t.ID)
 		}
 		if t.Finisher != "" && !finishers[t.Finisher] {
 			bad("template %s: unknown finisher %q", t.ID, t.Finisher)
@@ -309,6 +319,11 @@ func (c *Catalog) Validate() error {
 	for _, id := range c.Practice {
 		if t, ok := templates[id]; !ok || t.Kind != "practice" {
 			bad("practice template %q not found", id)
+		}
+	}
+	for _, id := range c.Complexes {
+		if t, ok := templates[id]; !ok || t.Kind != "complex" {
+			bad("complex template %q not found", id)
 		}
 	}
 	for _, w := range c.Warmup {

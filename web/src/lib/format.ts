@@ -23,6 +23,11 @@ export function fmtTarget(sets: number, target: number, unit: Unit, perSide: boo
   return `${sets} × ${target}${unit === 'secs' ? ' s' : ''}${perSide ? ' / side' : ''}`
 }
 
+/** Reps (or seconds) for one round of a complex: "10", "5 / side". */
+export function fmtReps(target: number, unit: Unit, perSide: boolean): string {
+  return `${target}${unit === 'secs' ? ' s' : ''}${perSide ? ' / side' : ''}`
+}
+
 export function fmtDuration(secs: number): string {
   const s = Math.max(0, Math.round(secs))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

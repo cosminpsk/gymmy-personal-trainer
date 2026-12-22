@@ -54,6 +54,11 @@ func TestStreakWeeks(t *testing.T) {
 	if got := StreakWeeks("2026-12-08", mwf, gap); got != 1 {
 		t.Errorf("streak with gap = %d, want 1", got)
 	}
+	// complexes are extra: a week of them doesn't meet the target
+	extra := append(append([]SessionResult{}, gap...), done("complex", "2026-11-23", "2026-11-24", "2026-11-26")...)
+	if got := StreakWeeks("2026-12-08", mwf, extra); got != 1 {
+		t.Errorf("streak with complexes filling the gap = %d, want 1", got)
+	}
 	if got := StreakWeeks("2026-12-08", Schedule{}, hist); got != 0 {
 		t.Errorf("streak with no target = %d", got)
 	}

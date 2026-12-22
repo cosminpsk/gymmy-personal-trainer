@@ -11,6 +11,8 @@
   const kg = $derived(done.reduce((n, e) => n + (e.unit === 'reps' ? e.sets.reduce((a, b) => a + b, 0) * (e.per_side ? 2 : 1) * e.load_kg : 0), 0))
   const minutes = $derived(Math.max(1, Math.round((Date.parse(payload.finished_at) - Date.parse(payload.started_at)) / 60000)))
   const changes = $derived(saved === 'queued' ? [] : saved.changes)
+  const complex = $derived(payload.kind === 'complex')
+  const rounds = $derived(Math.max(0, ...payload.exercises.map((e) => e.sets.length)))
   const ups = $derived(changes.filter((c) => c.mastered || c.to_sets !== c.from_sets || c.to_target !== c.from_target))
 </script>
 
@@ -24,7 +26,11 @@
   </header>
 
   <dl class="stats">
-    <div><dt>Minutes</dt><dd class="num">{minutes}</dd></div>
+    {#if complex}
+      <div><dt>Rounds</dt><dd class="num">{rounds}</dd></div>
+    {:else}
+      <div><dt>Minutes</dt><dd class="num">{minutes}</dd></div>
+    {/if}
     <div><dt>Reps</dt><dd class="num">{reps}</dd></div>
     <div><dt>Moved</dt><dd class="num">{Math.round(kg).toLocaleString('en-US')}<small> kg</small></dd></div>
   </dl>
@@ -42,7 +48,11 @@
       {#each payload.exercises as e (e.slot_id)}
         <li class:skipped={!e.sets.length}>
           <span>{app.exName(e.exercise_id)}</span>
-          <span class="num">{e.sets.length ? e.sets.join(', ') : 'Skipped'}</span>
+          {#if complex}
+            <span class="num">{e.sets.reduce((a, b) => a + b, 0)}{e.per_side ? ' / side' : ''}</span>
+          {:else}
+            <span class="num">{e.sets.length ? e.sets.join(', ') : 'Skipped'}</span>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -66,7 +76,7 @@
         {/each}
       </ul>
     </section>
-  {:else if saved !== 'queued'}
+  {:else if saved !== 'queued' && !complex}
     <p class="muted">Same targets next time. Rate an exercise "Just right" or "Too easy" when you hit every set and it'll go up.</p>
   {/if}
 

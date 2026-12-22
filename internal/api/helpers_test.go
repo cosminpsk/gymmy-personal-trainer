@@ -36,7 +36,7 @@ func newHarness(t *testing.T, now string) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { sqlDB.Close() })
-	if err := db.Migrate(ctx, sqlDB, migrations.FS); err != nil {
+	if err := db.Migrate(ctx, sqlDB, migrations.FS, migrations.Go...); err != nil {
 		t.Fatal(err)
 	}
 	c, err := catalog.Load()

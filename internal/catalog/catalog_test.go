@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -99,6 +100,9 @@ func TestValidateRejects(t *testing.T) {
 		{"bad video", func(c *Catalog) { c.Exercises[0].Video = "https://example.com/x" }, "video"},
 		{"min > max", func(c *Catalog) { c.Templates[0].Slots[0].Scheme.Min = 99 }, "scheme"},
 		{"minsets > maxsets", func(c *Catalog) { c.Templates[0].Slots[0].Scheme.MinSets = 99 }, "scheme"},
+		{"complex without a time cap", func(c *Catalog) { c.Templates[tpl(c, "ajax-complex")].AmrapMins = 0 }, "amrap_mins"},
+		{"time cap on a strength day", func(c *Catalog) { c.Templates[0].AmrapMins = 20 }, "amrap_mins"},
+		{"complex list names a practice", func(c *Catalog) { c.Complexes = []string{"practice-swing"} }, "complex template"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -128,4 +132,37 @@ func idx(c *Catalog, id string) int {
 		}
 	}
 	panic("no exercise " + id)
+}
+
+func tpl(c *Catalog, id string) int {
+	for i, t := range c.Templates {
+		if t.ID == id {
+			return i
+		}
+	}
+	panic("no template " + id)
+}
+
+func TestAjaxComplex(t *testing.T) {
+	c := mustLoad(t)
+	if !reflect.DeepEqual(c.Complexes, []string{"ajax-complex"}) {
+		t.Fatalf("complexes = %v", c.Complexes)
+	}
+	a, _ := c.Template("ajax-complex")
+	if a.Kind != "complex" || a.AmrapMins != 20 {
+		t.Errorf("ajax-complex = %+v", a)
+	}
+	var got []string
+	for _, s := range a.Slots {
+		e, _ := c.Exercise(s.Chain[0])
+		n := s.Scheme.Min
+		if e.PerSide {
+			n *= 2
+		}
+		got = append(got, fmt.Sprintf("%d %s", n, e.ID))
+	}
+	want := []string{"10 one-arm-clean", "10 goblet-squat", "10 two-hand-swing", "10 american-swing", "5 kb-curl", "5 overhead-triceps-extension", "5 kb-pullover", "5 push-up"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("reps per round = %v, want %v", got, want)
+	}
 }

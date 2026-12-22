@@ -5,7 +5,7 @@
   import PhaseCard from '../components/PhaseCard.svelte'
   import WeekDots from '../components/WeekDots.svelte'
   import { offer as offerAction } from '../lib/api'
-  import { fmtTarget, localDate, weekdayLong } from '../lib/format'
+  import { fmtReps, fmtTarget, localDate, weekdayLong } from '../lib/format'
   import { outbox } from '../lib/outbox.svelte'
   import { player } from '../lib/player.svelte'
   import { go } from '../lib/router.svelte'
@@ -26,7 +26,10 @@
   })
 
   const doneStrength = $derived(t.today.done.includes('strength'))
-  const doneAny = $derived(t.today.done.length > 0)
+  // Complexes are extra, every day: they don't stand in for the day's programme.
+  const doneAny = $derived(t.today.done.some((k) => k !== 'complex'))
+  const doneComplex = $derived(t.today.done.includes('complex'))
+  const weekDone = $derived(t.week.reduce((n, d) => n + d.done.filter((k) => k !== 'complex').length, 0))
   const isRest = $derived(t.today.kind === 'rest')
   const nextPhase = $derived.by(() => {
     const ps = app.catalog?.phases ?? []
@@ -51,6 +54,36 @@
     }
   }
 </script>
+
+{#snippet complexCard(plan: SessionPlan)}
+  <section class="plan complex">
+    <div class="plan-head">
+      <div>
+        <p class="kicker">Every day</p>
+        <h2>{plan.name}</h2>
+        <p class="muted">
+          {plan.amrap_mins}-minute AMRAP: as many rounds as you can, resting when you need to.
+          {#if plan.best_rounds}Best <span class="num">{plan.best_rounds}</span> rounds, last time <span class="num">{plan.last_rounds}</span>.{/if}
+        </p>
+      </div>
+      <BodyMap intensities={plan.muscles} size="sm" captions={false} />
+    </div>
+    <ol class="moves">
+      {#each plan.exercises as e (e.slot_id)}
+        <li>
+          <a href="#/library/{e.exercise_id}">{app.exName(e.exercise_id)}</a>
+          <span class="target num">{fmtReps(e.target, e.unit, e.per_side)}</span>
+        </li>
+      {/each}
+    </ol>
+    {#if doneComplex}
+      <p class="done-line"><Icon name="circle-check" size={20} />Done today.</p>
+    {/if}
+    <button class="btn big block" class:primary={!doneComplex} class:ghost={doneComplex} onclick={() => start(plan)}>
+      <Icon name="play" />{doneComplex ? 'Go again' : `Start ${plan.name}`}
+    </button>
+  </section>
+{/snippet}
 
 {#snippet planCard(plan: SessionPlan, primary: boolean, cta: string)}
   <section class="plan" class:primary>
@@ -134,6 +167,10 @@
       {:else}
         {@render planCard(t.plan, true, 'Start workout')}
       {/if}
+
+      {#each t.complexes ?? [] as c (c.template_id)}
+        {@render complexCard(c)}
+      {/each}
     </div>
 
     <div class="side-col">
@@ -141,7 +178,7 @@
         <div class="week-head">
           <h3>This week</h3>
           <p class="muted">
-            {t.week.reduce((n, d) => n + d.done.length, 0)} of {t.target} sessions
+            {weekDone} of {t.target} sessions
           </p>
         </div>
         <WeekDots week={t.week} today={t.date} />
@@ -240,6 +277,25 @@
   }
   .plan.primary {
     border: 1px solid var(--edge);
+  }
+  .plan.complex {
+    border: 1px solid var(--effort);
+  }
+  .kicker {
+    color: var(--effort);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .done-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+  .done-line :global(.icon) {
+    color: var(--ok);
   }
   .plan-head {
     display: flex;
