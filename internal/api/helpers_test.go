@@ -118,10 +118,7 @@ func sessionFromPlan(clientID, date string, plan M, done int, rating string) M {
 			"target_sets": pe["sets"], "target": pe["target"], "load_kg": pe["load_kg"], "sets": sets, "rating": rating})
 	}
 	body := M{"client_id": clientID, "date": date, "kind": plan["kind"], "template_id": plan["template_id"], "phase": plan["phase"],
-		"started_at": date + "T10:00:00-05:00", "finished_at": date + "T10:35:00-05:00", "exercises": exs, "finisher": nil}
-	if f, ok := plan["finisher"].(M); ok {
-		body["finisher"] = M{"finisher_id": f["id"], "level": f["level"], "rounds_planned": f["rounds"], "rounds_done": f["rounds"], "rating": rating}
-	}
+		"started_at": date + "T10:00:00-05:00", "finished_at": date + "T10:35:00-05:00", "exercises": exs}
 	return body
 }
 

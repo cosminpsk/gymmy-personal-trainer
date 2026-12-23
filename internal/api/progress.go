@@ -12,6 +12,7 @@ type weekStat struct {
 	Sessions  int     `json:"sessions"`
 	VolumeKg  float64 `json:"volume_kg"`
 	Reps      int     `json:"reps"`
+	WalkMins  int     `json:"walk_mins"`
 }
 
 type best struct {
@@ -25,13 +26,14 @@ type best struct {
 }
 
 type progressResp struct {
-	Gate        programme.GateStatus `json:"gate"`
-	Weeks       []weekStat           `json:"weeks"`
-	Bests       []best               `json:"bests"`
-	MusclesWeek map[string]float64   `json:"muscles_week"`
-	StreakWeeks int                  `json:"streak_weeks"`
+	Status      programme.PhaseStatus `json:"status"`
+	Weeks       []weekStat            `json:"weeks"`
+	Bests       []best                `json:"bests"`
+	MusclesWeek map[string]float64    `json:"muscles_week"`
+	StreakWeeks int                   `json:"streak_weeks"`
 	Totals      struct {
-		Sessions int     `json:"sessions"`
+		Sessions int     `json:"sessions"` // walks not included
+		WalkMins int     `json:"walk_mins"`
 		VolumeKg float64 `json:"volume_kg"`
 	} `json:"totals"`
 }
@@ -45,7 +47,7 @@ func (s *Server) getProgress(w http.ResponseWriter, r *http.Request) {
 	today := s.today()
 	resp := progressResp{Weeks: []weekStat{}, Bests: []best{}, MusclesWeek: map[string]float64{}}
 	if sn.phase.Phase != "" {
-		resp.Gate = programme.Gate(s.cat, sn.phase.Phase, sn.phase.Start, today, sn.results)
+		resp.Status = s.status(sn)
 	}
 	resp.StreakWeeks = programme.StreakWeeks(today, sn.settings.Schedule(), sn.results)
 
@@ -58,9 +60,16 @@ func (s *Server) getProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	bests := map[string]*best{}
 	for _, x := range sn.sessions {
-		resp.Totals.Sessions++
 		ws := programme.WeekStart(x.Date)
 		wi, inRange := weekIdx[ws]
+		if x.Kind == "walk" {
+			resp.Totals.WalkMins += minutes(x)
+			if inRange {
+				resp.Weeks[wi].WalkMins += minutes(x)
+			}
+			continue
+		}
+		resp.Totals.Sessions++
 		if inRange {
 			resp.Weeks[wi].Sessions++
 		}

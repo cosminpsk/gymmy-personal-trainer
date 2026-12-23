@@ -1,7 +1,6 @@
 package programme
 
 import (
-	"fmt"
 	"slices"
 	"time"
 
@@ -13,114 +12,90 @@ type PlannedExercise struct {
 	ExerciseID string  `json:"exercise_id"`
 	Unit       string  `json:"unit"`
 	PerSide    bool    `json:"per_side"`
-	Maxed      bool    `json:"maxed"` // whole chain mastered: suggest a heavier bell
-	Sets       int     `json:"sets"`
+	Maxed      bool    `json:"maxed"` // whole ladder mastered: suggest a heavier bell
+	Sets       int     `json:"sets"`  // rounds
 	Target     int     `json:"target"`
-	RestSecs   int     `json:"rest_secs"`
+	SlotSecs   int     `json:"slot_secs"` // length on the clock, rest included
 	LoadKg     float64 `json:"load_kg"`
 }
 
-type PlannedFinisher struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Format      string   `json:"format"`
-	ExerciseIDs []string `json:"exercise_ids"`
-	Notes       []string `json:"notes"`
-	Level       int      `json:"level"`
-	Levels      int      `json:"levels"`
-	Rounds      int      `json:"rounds"`
-	WorkSecs    int      `json:"work_secs"`
-	RestSecs    int      `json:"rest_secs"`
-}
-
 type SessionPlan struct {
-	TemplateID string               `json:"template_id"`
-	Name       string               `json:"name"`
-	Kind       string               `json:"kind"`
-	Phase      string               `json:"phase"`
-	EstMinutes int                  `json:"est_minutes"`
-	AmrapMins  int                  `json:"amrap_mins,omitempty"`
-	BestRounds int                  `json:"best_rounds,omitempty"` // complexes: most rounds logged so far
-	LastRounds int                  `json:"last_rounds,omitempty"` // complexes: rounds the last time
-	Warmup     []catalog.WarmupItem `json:"warmup"`
-	Exercises  []PlannedExercise    `json:"exercises"`
-	Finisher   *PlannedFinisher     `json:"finisher"`
-	Muscles    map[string]float64   `json:"muscles"`
+	TemplateID    string              `json:"template_id"`
+	Name          string              `json:"name"`
+	Kind          string              `json:"kind"`
+	Phase         string              `json:"phase"`
+	Blurb         string              `json:"blurb"`
+	EstMinutes    int                 `json:"est_minutes"`
+	Rounds        int                 `json:"rounds"`
+	RoundRestSecs int                 `json:"round_rest_secs"`
+	AmrapMins     int                 `json:"amrap_mins,omitempty"`
+	BestRounds    int                 `json:"best_rounds,omitempty"` // complexes: most rounds logged so far
+	LastRounds    int                 `json:"last_rounds,omitempty"` // complexes: rounds the last time
+	Warmup        []catalog.TimedItem `json:"warmup"`
+	Exercises     []PlannedExercise   `json:"exercises"`
+	Cooldown      []catalog.TimedItem `json:"cooldown"`
+	Muscles       map[string]float64  `json:"muscles"`
 }
 
-const swingUnlock = "swing"
+// inPhase reports whether s is one of the phase's planned workouts, done since
+// it started. A complex only counts when it was planned as the phase's test
+// (it then carries the phase); done for fun, it has none.
+func inPhase(p catalog.Phase, start string, s SessionResult) bool {
+	if s.Phase != p.ID || s.Date < start {
+		return false
+	}
+	return (s.Kind == "strength" && slices.Contains(p.Order, s.TemplateID)) || (s.Kind == "complex" && s.TemplateID == p.Test)
+}
 
-// qualifies reports whether r has at least sets sets of at least min each.
-func qualifies(r ExResult, sets, min int) bool {
+func phaseCount(p catalog.Phase, start string, sessions []SessionResult) int {
 	n := 0
-	for _, d := range r.Done {
-		if d >= min {
+	for _, s := range sessions {
+		if inPhase(p, start, s) {
 			n++
 		}
 	}
-	return n >= sets
+	return n
 }
 
-// SwingUnlocked: two sessions with a deadlift (or harder variant) of at
-// least 3×10 rated ok or easy.
-func SwingUnlocked(c *catalog.Catalog, sessions []SessionResult) bool {
-	variants := c.Variants("kb-deadlift")
-	n := 0
-	for _, s := range sessions {
-		for _, r := range s.Exercises {
-			if slices.Contains(variants, r.ExerciseID) && (r.Rating == OK || r.Rating == Easy) && qualifies(r, 3, 10) {
-				n++
-				break
-			}
-		}
-	}
-	return n >= 2
-}
-
-// NextStrength plans the next strength session of the phase's rotation.
-func NextStrength(c *catalog.Catalog, phase, phaseStart string, sessions []SessionResult, st State, bellKg float64) SessionPlan {
-	p, _ := c.Phase(phase)
-	n := 0
-	for _, s := range sessions {
-		if s.Kind == "strength" && s.Phase == phase && s.Date >= phaseStart {
-			n++
-		}
-	}
-	if len(p.Order) == 0 {
+// NextWorkout plans the phase's next workout: the rotation, with the test
+// complex as the last workout of the phase (and every so many after it, for a
+// final phase that carries on).
+func NextWorkout(c *catalog.Catalog, phase, start string, sessions []SessionResult, st State, bellKg float64) SessionPlan {
+	p, ok := c.Phase(phase)
+	if !ok {
 		return SessionPlan{}
 	}
-	tpl, _ := c.Template(p.Order[n%len(p.Order)])
-	plan := build(c, tpl, st, SwingUnlocked(c, sessions), bellKg)
+	n := phaseCount(p, start, sessions)
+	if n%p.Sessions == p.Sessions-1 {
+		plan := Complex(c, p.Test, sessions, bellKg)
+		plan.Phase = phase
+		return plan
+	}
+	tpl, _ := c.Template(p.Order[n%p.Sessions%len(p.Order)])
+	plan := build(c, tpl, st, bellKg, true)
 	plan.Phase = phase
-	plan.Warmup = c.Warmup
 	return plan
 }
 
-// NextPractice plans the next practice session (fixed prescriptions).
-func NextPractice(c *catalog.Catalog, sessions []SessionResult, st State, bellKg float64) SessionPlan {
-	n := 0
-	for _, s := range sessions {
-		if s.Kind == "practice" {
-			n++
-		}
-	}
-	if len(c.Practice) == 0 {
+// Practice plans a fixed session outside the rotation (the five-minute
+// fallback, the easy day). It has no separate warm-up: it is gentle enough.
+func Practice(c *catalog.Catalog, id string, bellKg float64) SessionPlan {
+	tpl, ok := c.Template(id)
+	if !ok || tpl.Kind != "practice" {
 		return SessionPlan{}
 	}
-	tpl, _ := c.Template(c.Practice[n%len(c.Practice)])
-	return build(c, tpl, State{}, SwingUnlocked(c, sessions), bellKg)
+	return build(c, tpl, State{}, bellKg, false)
 }
 
-// Complex plans a complex (an AMRAP outside the programme): every slot at its
-// fixed reps per round, with the warm-up and the rounds logged before.
+// Complex plans a complex (an AMRAP): every slot at its fixed reps per round,
+// with the warm-up and the rounds logged before.
 func Complex(c *catalog.Catalog, id string, sessions []SessionResult, bellKg float64) SessionPlan {
 	tpl, ok := c.Template(id)
 	if !ok || tpl.Kind != "complex" {
 		return SessionPlan{}
 	}
-	plan := build(c, tpl, State{}, true, bellKg)
+	plan := build(c, tpl, State{}, bellKg, true)
 	plan.AmrapMins = tpl.AmrapMins
-	plan.Warmup = c.Warmup
 	for _, s := range sessions {
 		if s.TemplateID == id {
 			plan.LastRounds = Rounds(s)
@@ -140,18 +115,23 @@ func Rounds(s SessionResult) int {
 	return n
 }
 
-func build(c *catalog.Catalog, tpl catalog.Template, st State, unlocked bool, bellKg float64) SessionPlan {
-	plan := SessionPlan{TemplateID: tpl.ID, Name: tpl.Name, Kind: tpl.Kind, EstMinutes: tpl.EstMinutes, Muscles: map[string]float64{}}
+func build(c *catalog.Catalog, tpl catalog.Template, st State, bellKg float64, bookends bool) SessionPlan {
+	rounds := max(tpl.Rounds, 1)
+	plan := SessionPlan{TemplateID: tpl.ID, Name: tpl.Name, Kind: tpl.Kind, Blurb: tpl.Blurb, Rounds: rounds, RoundRestSecs: tpl.RoundRestSecs,
+		Warmup: []catalog.TimedItem{}, Cooldown: []catalog.TimedItem{}, Muscles: map[string]float64{}}
+	if bookends {
+		plan.Warmup, plan.Cooldown = c.Warmup, c.Cooldown
+	}
+	round := 0
 	for _, sl := range tpl.Slots {
-		if sl.Unlock == swingUnlock && !unlocked {
-			continue
-		}
-		pe := planSlot(c, sl, st)
+		pe := planSlot(sl, st)
+		pe.Sets, pe.SlotSecs = rounds, catalog.SlotSecs(sl)
 		e, _ := c.Exercise(pe.ExerciseID)
 		pe.PerSide = e.PerSide
 		if e.Load == "kb" {
 			pe.LoadKg = bellKg
 		}
+		round += pe.SlotSecs
 		plan.Exercises = append(plan.Exercises, pe)
 		for _, m := range e.Primary {
 			plan.Muscles[m] = 1
@@ -160,57 +140,60 @@ func build(c *catalog.Catalog, tpl catalog.Template, st State, unlocked bool, be
 			plan.Muscles[m] = max(plan.Muscles[m], 0.5)
 		}
 	}
-	if tpl.Finisher != "" {
-		f, _ := c.Finisher(tpl.Finisher)
-		if f.Unlock == swingUnlock && !unlocked {
-			f, _ = c.Finisher("bw-circuit")
-		}
-		lvl := min(st.Fin[f.ID].Level, len(f.Levels)-1)
-		L := f.Levels[lvl]
-		plan.Finisher = &PlannedFinisher{ID: f.ID, Name: f.Name, Format: f.Format, ExerciseIDs: f.ExerciseIDs, Notes: f.Notes,
-			Level: lvl, Levels: len(f.Levels), Rounds: L.Rounds, WorkSecs: L.WorkSecs, RestSecs: L.RestSecs}
+	secs := rounds*round + (rounds-1)*tpl.RoundRestSecs
+	if tpl.Kind == "complex" {
+		secs = tpl.AmrapMins * 60
 	}
+	for _, w := range plan.Warmup {
+		secs += w.Secs
+	}
+	for _, w := range plan.Cooldown {
+		secs += w.Secs
+	}
+	plan.EstMinutes = (secs + 30) / 60
 	return plan
 }
 
-// planSlot picks the first not-yet-mastered exercise along the slot's chain
-// (each chain ID followed by its harder variants) and its current targets.
-func planSlot(c *catalog.Catalog, sl catalog.Slot, st State) PlannedExercise {
-	var cands []string
-	for _, id := range sl.Chain {
-		for _, v := range c.Variants(id) {
-			if !slices.Contains(cands, v) {
-				cands = append(cands, v)
-			}
+// planSlot picks the first exercise on the slot's ladder that isn't mastered
+// yet, with its current target.
+func planSlot(sl catalog.Slot, st State) PlannedExercise {
+	for _, l := range sl.Chain {
+		if !st[l.ID].Mastered {
+			return PlannedExercise{SlotID: sl.ID, Unit: sl.Unit, ExerciseID: l.ID, Target: clamp(st[l.ID], l).Target}
 		}
 	}
-	pe := PlannedExercise{SlotID: sl.ID, Unit: sl.Scheme.Unit, RestSecs: sl.Scheme.RestSecs}
-	for _, id := range cands {
-		if !st.Ex[id].Mastered {
-			s := clamp(st.Ex[id], sl.Scheme)
-			pe.ExerciseID, pe.Sets, pe.Target = id, s.Sets, s.Target
-			return pe
+	last := sl.Chain[len(sl.Chain)-1]
+	return PlannedExercise{SlotID: sl.ID, Unit: sl.Unit, ExerciseID: last.ID, Target: last.Max, Maxed: true}
+}
+
+// PhaseStatus is where the owner is in a phase and in the whole plan.
+type PhaseStatus struct {
+	Phase    string `json:"phase"`
+	Done     int    `json:"done"`     // workouts done in this phase
+	Sessions int    `json:"sessions"` // workouts in this phase
+	Complete bool   `json:"complete"`
+	Final    bool   `json:"final"`
+	PlanDone int    `json:"plan_done"` // workouts done, counting earlier phases as complete
+	PlanSize int    `json:"plan_size"`
+}
+
+// Status reports progress through the phase and the plan.
+func Status(c *catalog.Catalog, phase, start string, sessions []SessionResult) PhaseStatus {
+	p, _ := c.Phase(phase)
+	g := PhaseStatus{Phase: phase, Done: phaseCount(p, start, sessions), Sessions: p.Sessions, Final: c.NextPhase(phase) == ""}
+	g.Complete = p.Sessions > 0 && g.Done >= p.Sessions
+	before := true
+	for _, x := range c.Phases {
+		g.PlanSize += x.Sessions
+		if x.ID == phase {
+			before = false
+		}
+		if before {
+			g.PlanDone += x.Sessions
 		}
 	}
-	pe.ExerciseID, pe.Sets, pe.Target, pe.Maxed = cands[len(cands)-1], sl.Scheme.MaxSets, sl.Scheme.Max, true
-	return pe
-}
-
-type BenchmarkStatus struct {
-	Label string `json:"label"`
-	Met   bool   `json:"met"`
-	Best  string `json:"best"` // e.g. "3×10"; "" if never logged
-}
-
-type GateStatus struct {
-	Phase       string            `json:"phase"`
-	Sessions    int               `json:"sessions"`
-	MinSessions int               `json:"min_sessions"`
-	Days        int               `json:"days"`
-	MinDays     int               `json:"min_days"`
-	Benchmarks  []BenchmarkStatus `json:"benchmarks"`
-	Met         bool              `json:"met"`
-	Final       bool              `json:"final"`
+	g.PlanDone += min(g.Done, g.Sessions)
+	return g
 }
 
 func parseDate(s string) time.Time {
@@ -221,52 +204,4 @@ func parseDate(s string) time.Time {
 // DaysBetween is the number of calendar days from a to b.
 func DaysBetween(a, b string) int {
 	return int(parseDate(b).Sub(parseDate(a)).Hours() / 24)
-}
-
-// Gate reports progress toward completing the phase.
-func Gate(c *catalog.Catalog, phase, phaseStart, today string, sessions []SessionResult) GateStatus {
-	p, _ := c.Phase(phase)
-	g := GateStatus{Phase: phase, MinSessions: p.MinSessions, MinDays: p.MinDays, Days: DaysBetween(phaseStart, today),
-		Final: c.NextPhase(phase) == "", Benchmarks: []BenchmarkStatus{}}
-	var since []SessionResult
-	for _, s := range sessions {
-		if s.Date < phaseStart || s.Kind == "complex" {
-			continue // a complex's fixed reps per round aren't a test of the benchmarks
-		}
-		since = append(since, s)
-		if s.Kind == "strength" && s.Phase == phase {
-			g.Sessions++
-		}
-	}
-	allMet := true
-	for _, b := range p.Benchmarks {
-		bs := BenchmarkStatus{Label: b.Label}
-		variants := c.Variants(b.ExerciseID)
-		bestK, bestV := 0, 0
-		for _, s := range since {
-			for _, r := range s.Exercises {
-				if !slices.Contains(variants, r.ExerciseID) || len(r.Done) == 0 {
-					continue
-				}
-				d := slices.Clone(r.Done)
-				slices.Sort(d)
-				slices.Reverse(d)
-				k := min(len(d), b.Sets)
-				v := d[k-1]
-				if k > bestK || (k == bestK && v > bestV) {
-					bestK, bestV = k, v
-				}
-				if qualifies(r, b.Sets, b.Min) {
-					bs.Met = true
-				}
-			}
-		}
-		if bestK > 0 {
-			bs.Best = fmt.Sprintf("%d×%d", bestK, bestV)
-		}
-		allMet = allMet && bs.Met
-		g.Benchmarks = append(g.Benchmarks, bs)
-	}
-	g.Met = !g.Final && allMet && g.Sessions >= p.MinSessions && g.Days >= p.MinDays
-	return g
 }

@@ -2058,947 +2058,773 @@
    "video": "https://www.youtube.com/results?search_query=mountain+climber+form"
   }
  ],
+ "phases": [
+  {
+   "id": "foundation",
+   "name": "Base",
+   "blurb": "Learn the moves and build the habit. Three rounds.",
+   "order": [
+    "base-a",
+    "base-b",
+    "base-c"
+   ],
+   "sessions": 12,
+   "test": "ajax-complex"
+  },
+  {
+   "id": "build",
+   "name": "Build",
+   "blurb": "Four rounds, one-arm and one-leg moves.",
+   "order": [
+    "build-legs",
+    "build-hinge",
+    "build-whole"
+   ],
+   "sessions": 12,
+   "test": "ajax-complex"
+  },
+  {
+   "id": "split",
+   "name": "Strong",
+   "blurb": "The hardest versions your bell can offer.",
+   "order": [
+    "strong-legs",
+    "strong-hinge",
+    "strong-whole"
+   ],
+   "sessions": 12,
+   "test": "ajax-complex"
+  }
+ ],
  "templates": [
   {
-   "id": "foundation-a",
-   "name": "Foundation A",
+   "id": "base-a",
+   "name": "Legs & push",
    "phase": "foundation",
    "kind": "strength",
-   "est_minutes": 30,
-   "finisher": "bw-circuit",
+   "blurb": "Squat deep, push strong, finish with swings.",
+   "rounds": 3,
+   "round_rest_secs": 30,
    "slots": [
-    {
-     "id": "hinge",
-     "chain": [
-      "kb-deadlift"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "swing",
-     "chain": [
-      "two-hand-swing"
-     ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 10,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": "swing"
-    },
     {
      "id": "squat",
      "chain": [
-      "box-goblet-squat"
+      {
+       "id": "goblet-squat",
+       "min": 8,
+       "max": 12
+      },
+      {
+       "id": "goblet-squat-tempo",
+       "min": 6,
+       "max": 8
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "push",
      "chain": [
-      "kb-floor-press"
+      {
+       "id": "incline-push-up",
+       "min": 6,
+       "max": 12
+      },
+      {
+       "id": "push-up",
+       "min": 5,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "core",
-     "chain": [
-      "dead-bug"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 3,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    },
-    {
-     "id": "carry",
-     "chain": [
-      "suitcase-carry"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 4,
-      "min": 20,
-      "max": 60,
-      "step": 5,
-      "unit": "secs",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "foundation-b",
-   "name": "Foundation B",
-   "phase": "foundation",
-   "kind": "strength",
-   "est_minutes": 30,
-   "finisher": "bw-circuit",
-   "slots": [
-    {
-     "id": "hinge",
-     "chain": [
-      "kb-deadlift"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "swing",
      "chain": [
-      "two-hand-swing"
+      {
+       "id": "two-hand-swing",
+       "min": 10,
+       "max": 15
+      },
+      {
+       "id": "one-arm-swing",
+       "min": 6,
+       "max": 8
+      }
      ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 10,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": "swing"
+     "unit": "reps"
+    },
+    {
+     "id": "core",
+     "chain": [
+      {
+       "id": "dead-bug",
+       "min": 5,
+       "max": 8
+      },
+      {
+       "id": "kb-dead-bug",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    }
+   ]
+  },
+  {
+   "id": "base-b",
+   "name": "Hinge & pull",
+   "phase": "foundation",
+   "kind": "strength",
+   "blurb": "Slow deadlifts, rows and one heavy walk.",
+   "rounds": 3,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      {
+       "id": "kb-deadlift-tempo",
+       "min": 6,
+       "max": 10
+      },
+      {
+       "id": "kickstand-rdl",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "row",
+     "chain": [
+      {
+       "id": "supported-row",
+       "min": 8,
+       "max": 10
+      },
+      {
+       "id": "bent-over-row",
+       "min": 8,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "press",
+     "chain": [
+      {
+       "id": "half-kneeling-press",
+       "min": 5,
+       "max": 8
+      },
+      {
+       "id": "standing-press",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "carry",
+     "chain": [
+      {
+       "id": "suitcase-carry",
+       "min": 20,
+       "max": 25
+      },
+      {
+       "id": "rack-carry",
+       "min": 20,
+       "max": 25
+      }
+     ],
+     "unit": "secs"
+    }
+   ]
+  },
+  {
+   "id": "base-c",
+   "name": "Whole body",
+   "phase": "foundation",
+   "kind": "strength",
+   "blurb": "A bit of everything, and your first get-ups.",
+   "rounds": 3,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "swing",
+     "chain": [
+      {
+       "id": "two-hand-swing",
+       "min": 10,
+       "max": 15
+      },
+      {
+       "id": "one-arm-swing",
+       "min": 6,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "squat",
+     "chain": [
+      {
+       "id": "goblet-squat",
+       "min": 8,
+       "max": 12
+      },
+      {
+       "id": "goblet-squat-tempo",
+       "min": 6,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "row",
+     "chain": [
+      {
+       "id": "supported-row",
+       "min": 8,
+       "max": 10
+      },
+      {
+       "id": "bent-over-row",
+       "min": 8,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "getup",
+     "chain": [
+      {
+       "id": "tgu-to-elbow",
+       "min": 2,
+       "max": 4
+      },
+      {
+       "id": "half-get-up",
+       "min": 1,
+       "max": 2
+      }
+     ],
+     "unit": "reps"
+    }
+   ]
+  },
+  {
+   "id": "build-legs",
+   "name": "Legs & push II",
+   "phase": "build",
+   "kind": "strength",
+   "blurb": "Slower squats, one-arm swings.",
+   "rounds": 4,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "squat",
+     "chain": [
+      {
+       "id": "goblet-squat-tempo",
+       "min": 6,
+       "max": 8
+      },
+      {
+       "id": "goblet-squat-pause",
+       "min": 6,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "push",
+     "chain": [
+      {
+       "id": "incline-push-up",
+       "min": 8,
+       "max": 12
+      },
+      {
+       "id": "push-up",
+       "min": 5,
+       "max": 10
+      },
+      {
+       "id": "close-grip-push-up",
+       "min": 5,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "swing",
+     "chain": [
+      {
+       "id": "one-arm-swing",
+       "min": 6,
+       "max": 10
+      },
+      {
+       "id": "hand-to-hand-swing",
+       "min": 16,
+       "max": 20
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "core",
+     "chain": [
+      {
+       "id": "plank-pull-through",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    }
+   ]
+  },
+  {
+   "id": "build-hinge",
+   "name": "Hinge & pull II",
+   "phase": "build",
+   "kind": "strength",
+   "blurb": "One leg at a time makes 12 kg feel heavy.",
+   "rounds": 4,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      {
+       "id": "kickstand-rdl",
+       "min": 6,
+       "max": 8
+      },
+      {
+       "id": "single-leg-rdl",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "row",
+     "chain": [
+      {
+       "id": "bent-over-row",
+       "min": 8,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "press",
+     "chain": [
+      {
+       "id": "standing-press",
+       "min": 5,
+       "max": 8
+      },
+      {
+       "id": "clean-and-press",
+       "min": 4,
+       "max": 6
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "carry",
+     "chain": [
+      {
+       "id": "rack-carry",
+       "min": 20,
+       "max": 25
+      },
+      {
+       "id": "overhead-carry",
+       "min": 20,
+       "max": 25
+      }
+     ],
+     "unit": "secs"
+    }
+   ]
+  },
+  {
+   "id": "build-whole",
+   "name": "Whole body II",
+   "phase": "build",
+   "kind": "strength",
+   "blurb": "Learn the clean, lunge, and get halfway up.",
+   "rounds": 4,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "clean",
+     "chain": [
+      {
+       "id": "one-arm-clean",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "lunge",
+     "chain": [
+      {
+       "id": "split-squat",
+       "min": 5,
+       "max": 8
+      },
+      {
+       "id": "goblet-reverse-lunge",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "swing",
+     "chain": [
+      {
+       "id": "two-hand-swing",
+       "min": 15,
+       "max": 20
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "getup",
+     "chain": [
+      {
+       "id": "half-get-up",
+       "min": 1,
+       "max": 2
+      }
+     ],
+     "unit": "reps"
+    }
+   ]
+  },
+  {
+   "id": "strong-legs",
+   "name": "Legs & push III",
+   "phase": "split",
+   "kind": "strength",
+   "blurb": "Pause at the bottom, no bounce.",
+   "rounds": 4,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "squat",
+     "chain": [
+      {
+       "id": "goblet-squat-pause",
+       "min": 7,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "push",
+     "chain": [
+      {
+       "id": "push-up",
+       "min": 6,
+       "max": 12
+      },
+      {
+       "id": "close-grip-push-up",
+       "min": 6,
+       "max": 12
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "swing",
+     "chain": [
+      {
+       "id": "hand-to-hand-swing",
+       "min": 16,
+       "max": 24
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "core",
+     "chain": [
+      {
+       "id": "side-plank",
+       "min": 20,
+       "max": 25
+      }
+     ],
+     "unit": "secs"
+    }
+   ]
+  },
+  {
+   "id": "strong-hinge",
+   "name": "Hinge & pull III",
+   "phase": "split",
+   "kind": "strength",
+   "blurb": "Balance, power and a bell overhead.",
+   "rounds": 4,
+   "round_rest_secs": 30,
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      {
+       "id": "single-leg-rdl",
+       "min": 5,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
     },
     {
      "id": "pull",
      "chain": [
-      "supported-row"
+      {
+       "id": "kb-high-pull",
+       "min": 6,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "getup",
-     "chain": [
-      "tgu-to-elbow"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 1,
-      "max": 3,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "glute",
-     "chain": [
-      "glute-bridge"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 3,
-      "min": 10,
-      "max": 20,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    },
-    {
-     "id": "plank",
-     "chain": [
-      "plank"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 3,
-      "min": 20,
-      "max": 60,
-      "step": 5,
-      "unit": "secs",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "build-a",
-   "name": "Build A",
-   "phase": "build",
-   "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "swing-intervals",
-   "slots": [
-    {
-     "id": "swing",
-     "chain": [
-      "two-hand-swing"
-     ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 10,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "squat",
-     "chain": [
-      "goblet-squat"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "press",
      "chain": [
-      "half-kneeling-press"
+      {
+       "id": "clean-and-press",
+       "min": 4,
+       "max": 6
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 5,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "lunge",
-     "chain": [
-      "split-squat"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "getup",
-     "chain": [
-      "half-get-up"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 1,
-      "max": 3,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "carry",
      "chain": [
-      "rack-carry"
+      {
+       "id": "overhead-carry",
+       "min": 20,
+       "max": 25
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 4,
-      "min": 30,
-      "max": 60,
-      "step": 5,
-      "unit": "secs",
-      "rest_secs": 60
-     },
-     "unlock": ""
+     "unit": "secs"
     }
    ]
   },
   {
-   "id": "build-b",
-   "name": "Build B",
-   "phase": "build",
+   "id": "strong-whole",
+   "name": "Whole body III",
+   "phase": "split",
    "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "swing-intervals",
+   "blurb": "The full Turkish get-up. This is what you built toward.",
+   "rounds": 4,
+   "round_rest_secs": 30,
    "slots": [
     {
-     "id": "clean",
+     "id": "lunge",
      "chain": [
-      "one-arm-clean"
+      {
+       "id": "rack-reverse-lunge",
+       "min": 5,
+       "max": 8
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 5,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "sl-hinge",
-     "chain": [
-      "kickstand-rdl"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "row",
      "chain": [
-      "bent-over-row"
+      {
+       "id": "bent-over-row",
+       "min": 8,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 8,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "pushup",
-     "chain": [
-      "incline-push-up"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 5,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "swing",
      "chain": [
-      "two-hand-swing"
+      {
+       "id": "one-arm-swing",
+       "min": 8,
+       "max": 12
+      }
      ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 10,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "core",
-     "chain": [
-      "plank-pull-through"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 3,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "split-lower",
-   "name": "Lower body",
-   "phase": "split",
-   "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "squat-emom",
-   "slots": [
-    {
-     "id": "squat",
-     "chain": [
-      "goblet-squat"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "lunge",
-     "chain": [
-      "goblet-reverse-lunge"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "cossack",
-     "chain": [
-      "assisted-cossack"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 3,
-      "min": 5,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "glute",
-     "chain": [
-      "kb-glute-bridge"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 10,
-      "max": 20,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "split-push",
-   "name": "Push & core",
-   "phase": "split",
-   "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "swing-intervals",
-   "slots": [
-    {
-     "id": "press",
-     "chain": [
-      "standing-press"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 5,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "floor-press",
-     "chain": [
-      "kb-floor-press"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "pushup",
-     "chain": [
-      "push-up"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 5,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "triceps",
-     "chain": [
-      "overhead-triceps-extension"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 3,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "side-plank",
-     "chain": [
-      "side-plank"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 3,
-      "min": 20,
-      "max": 45,
-      "step": 5,
-      "unit": "secs",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "split-hinge",
-   "name": "Hinge & conditioning",
-   "phase": "split",
-   "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "swing-intervals",
-   "slots": [
-    {
-     "id": "swing",
-     "chain": [
-      "one-arm-swing"
-     ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 10,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "clean",
-     "chain": [
-      "one-arm-clean"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 5,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "sl-hinge",
-     "chain": [
-      "single-leg-rdl"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 6,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "getup",
      "chain": [
-      "turkish-get-up"
+      {
+       "id": "turkish-get-up",
+       "min": 1,
+       "max": 1
+      }
      ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 1,
-      "max": 3,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
+     "unit": "reps",
+     "secs": 90
     }
    ]
   },
   {
-   "id": "split-pull",
-   "name": "Pull & arms",
-   "phase": "split",
-   "kind": "strength",
-   "est_minutes": 35,
-   "finisher": "bw-circuit",
-   "slots": [
-    {
-     "id": "row",
-     "chain": [
-      "bent-over-row"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 5,
-      "min": 8,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "high-pull",
-     "chain": [
-      "kb-high-pull"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 4,
-      "min": 8,
-      "max": 12,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 90
-     },
-     "unlock": ""
-    },
-    {
-     "id": "curl",
-     "chain": [
-      "kb-curl"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 3,
-      "min": 8,
-      "max": 15,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    },
-    {
-     "id": "carry",
-     "chain": [
-      "suitcase-carry",
-      "overhead-carry"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 4,
-      "min": 30,
-      "max": 60,
-      "step": 5,
-      "unit": "secs",
-      "rest_secs": 60
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "practice-mobility",
-   "name": "Mobility practice",
+   "id": "five",
+   "name": "Five minutes",
    "phase": "",
    "kind": "practice",
-   "est_minutes": 12,
-   "finisher": "",
+   "blurb": "One round of the basics. It counts.",
+   "rounds": 1,
+   "slots": [
+    {
+     "id": "hinge",
+     "chain": [
+      {
+       "id": "kb-deadlift",
+       "min": 10,
+       "max": 10
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "squat",
+     "chain": [
+      {
+       "id": "goblet-squat",
+       "min": 8,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "row",
+     "chain": [
+      {
+       "id": "supported-row",
+       "min": 8,
+       "max": 8
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "push",
+     "chain": [
+      {
+       "id": "incline-push-up",
+       "min": 6,
+       "max": 6
+      }
+     ],
+     "unit": "reps"
+    },
+    {
+     "id": "carry",
+     "chain": [
+      {
+       "id": "suitcase-carry",
+       "min": 20,
+       "max": 20
+      }
+     ],
+     "unit": "secs"
+    }
+   ]
+  },
+  {
+   "id": "reset",
+   "name": "Reset",
+   "phase": "",
+   "kind": "practice",
+   "blurb": "Loosen up hips, back and shoulders.",
+   "rounds": 1,
    "slots": [
     {
      "id": "halo",
      "chain": [
-      "halo"
+      {
+       "id": "halo",
+       "min": 6,
+       "max": 6
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 30
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "hip-flexor",
      "chain": [
-      "hip-flexor-stretch"
+      {
+       "id": "hip-flexor-stretch",
+       "min": 25,
+       "max": 25
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 30,
-      "max": 30,
-      "step": 0,
-      "unit": "secs",
-      "rest_secs": 15
-     },
-     "unlock": ""
+     "unit": "secs"
     },
     {
      "id": "t-spine",
      "chain": [
-      "t-spine-rotation"
+      {
+       "id": "t-spine-rotation",
+       "min": 6,
+       "max": 6
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 6,
-      "max": 6,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 15
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "squat-hold",
      "chain": [
-      "goblet-squat-hold"
+      {
+       "id": "goblet-squat-hold",
+       "min": 30,
+       "max": 30
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 30,
-      "max": 30,
-      "step": 0,
-      "unit": "secs",
-      "rest_secs": 30
-     },
-     "unlock": ""
+     "unit": "secs"
     },
     {
-     "id": "hinge",
+     "id": "bridge",
      "chain": [
-      "wall-hinge"
+      {
+       "id": "glute-bridge",
+       "min": 12,
+       "max": 12
+      }
      ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 30
-     },
-     "unlock": ""
-    }
-   ]
-  },
-  {
-   "id": "practice-swing",
-   "name": "Hinge & swing practice",
-   "phase": "",
-   "kind": "practice",
-   "est_minutes": 12,
-   "finisher": "",
-   "slots": [
-    {
-     "id": "hinge",
-     "chain": [
-      "wall-hinge"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 30
-     },
-     "unlock": ""
-    },
-    {
-     "id": "deadlift",
-     "chain": [
-      "kb-deadlift"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 8,
-      "max": 8,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    },
-    {
-     "id": "swing",
-     "chain": [
-      "two-hand-swing"
-     ],
-     "scheme": {
-      "min_sets": 5,
-      "max_sets": 5,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": "swing"
-    }
-   ]
-  },
-  {
-   "id": "practice-carry",
-   "name": "Carry & get-up practice",
-   "phase": "",
-   "kind": "practice",
-   "est_minutes": 12,
-   "finisher": "",
-   "slots": [
-    {
-     "id": "carry",
-     "chain": [
-      "suitcase-carry"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 30,
-      "max": 30,
-      "step": 0,
-      "unit": "secs",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    },
-    {
-     "id": "getup",
-     "chain": [
-      "half-get-up"
-     ],
-     "scheme": {
-      "min_sets": 3,
-      "max_sets": 3,
-      "min": 1,
-      "max": 1,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 45
-     },
-     "unlock": ""
-    },
-    {
-     "id": "atw",
-     "chain": [
-      "around-the-world"
-     ],
-     "scheme": {
-      "min_sets": 2,
-      "max_sets": 2,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 30
-     },
-     "unlock": ""
+     "unit": "reps"
     }
    ]
   },
@@ -3007,356 +2833,156 @@
    "name": "Ajax complex",
    "phase": "",
    "kind": "complex",
-   "est_minutes": 25,
+   "blurb": "Eight moves, 20 minutes, as many rounds as you can.",
    "amrap_mins": 20,
-   "finisher": "",
    "slots": [
     {
      "id": "clean",
      "chain": [
-      "one-arm-clean"
+      {
+       "id": "one-arm-clean",
+       "min": 5,
+       "max": 5
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "squat",
      "chain": [
-      "goblet-squat"
+      {
+       "id": "goblet-squat",
+       "min": 10,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "swing",
      "chain": [
-      "two-hand-swing"
+      {
+       "id": "two-hand-swing",
+       "min": 10,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "american-swing",
      "chain": [
-      "american-swing"
+      {
+       "id": "american-swing",
+       "min": 10,
+       "max": 10
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 10,
-      "max": 10,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "curl",
      "chain": [
-      "kb-curl"
+      {
+       "id": "kb-curl",
+       "min": 5,
+       "max": 5
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "triceps",
      "chain": [
-      "overhead-triceps-extension"
+      {
+       "id": "overhead-triceps-extension",
+       "min": 5,
+       "max": 5
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "pullover",
      "chain": [
-      "kb-pullover"
+      {
+       "id": "kb-pullover",
+       "min": 5,
+       "max": 5
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
+     "unit": "reps"
     },
     {
      "id": "push-up",
      "chain": [
-      "push-up"
+      {
+       "id": "push-up",
+       "min": 5,
+       "max": 5
+      }
      ],
-     "scheme": {
-      "min_sets": 1,
-      "max_sets": 1,
-      "min": 5,
-      "max": 5,
-      "step": 0,
-      "unit": "reps",
-      "rest_secs": 0
-     },
-     "unlock": ""
-    }
-   ]
-  }
- ],
- "finishers": [
-  {
-   "id": "bw-circuit",
-   "name": "Bodyweight circuit",
-   "format": "circuit",
-   "exercise_ids": [
-    "bodyweight-squat",
-    "step-jack",
-    "glute-bridge"
-   ],
-   "notes": [
-    "10 reps",
-    "20 s",
-    "10 reps"
-   ],
-   "unlock": "",
-   "levels": [
-    {
-     "rounds": 2,
-     "work_secs": 0,
-     "rest_secs": 60
-    },
-    {
-     "rounds": 3,
-     "work_secs": 0,
-     "rest_secs": 60
-    },
-    {
-     "rounds": 4,
-     "work_secs": 0,
-     "rest_secs": 60
-    },
-    {
-     "rounds": 5,
-     "work_secs": 0,
-     "rest_secs": 60
+     "unit": "reps"
     }
    ]
   },
   {
-   "id": "swing-intervals",
-   "name": "Swing intervals",
-   "format": "intervals",
-   "exercise_ids": [
-    "two-hand-swing"
-   ],
-   "notes": [],
-   "unlock": "swing",
-   "levels": [
-    {
-     "rounds": 5,
-     "work_secs": 15,
-     "rest_secs": 45
-    },
-    {
-     "rounds": 6,
-     "work_secs": 20,
-     "rest_secs": 40
-    },
-    {
-     "rounds": 8,
-     "work_secs": 20,
-     "rest_secs": 40
-    },
-    {
-     "rounds": 10,
-     "work_secs": 20,
-     "rest_secs": 40
-    },
-    {
-     "rounds": 10,
-     "work_secs": 30,
-     "rest_secs": 30
-    }
-   ]
-  },
-  {
-   "id": "squat-emom",
-   "name": "Goblet squat EMOM",
-   "format": "intervals",
-   "exercise_ids": [
-    "goblet-squat"
-   ],
-   "notes": [],
-   "unlock": "",
-   "levels": [
-    {
-     "rounds": 5,
-     "work_secs": 30,
-     "rest_secs": 30
-    },
-    {
-     "rounds": 8,
-     "work_secs": 30,
-     "rest_secs": 30
-    },
-    {
-     "rounds": 10,
-     "work_secs": 30,
-     "rest_secs": 30
-    }
-   ]
-  }
- ],
- "phases": [
-  {
-   "id": "foundation",
-   "name": "Foundation",
-   "order": [
-    "foundation-a",
-    "foundation-b"
-   ],
-   "min_sessions": 10,
-   "min_days": 21,
-   "benchmarks": [
-    {
-     "exercise_id": "goblet-squat",
-     "sets": 3,
-     "min": 12,
-     "label": "Goblet squat 3 × 12"
-    },
-    {
-     "exercise_id": "kb-deadlift",
-     "sets": 3,
-     "min": 15,
-     "label": "Deadlift 3 × 15"
-    },
-    {
-     "exercise_id": "supported-row",
-     "sets": 3,
-     "min": 12,
-     "label": "Row 3 × 12 / side"
-    },
-    {
-     "exercise_id": "two-hand-swing",
-     "sets": 5,
-     "min": 10,
-     "label": "Swings 5 × 10"
-    }
-   ]
-  },
-  {
-   "id": "build",
-   "name": "Build",
-   "order": [
-    "build-a",
-    "build-b"
-   ],
-   "min_sessions": 18,
-   "min_days": 42,
-   "benchmarks": [
-    {
-     "exercise_id": "one-arm-swing",
-     "sets": 5,
-     "min": 10,
-     "label": "One-arm swings 5 × 10 / side"
-    },
-    {
-     "exercise_id": "turkish-get-up",
-     "sets": 5,
-     "min": 1,
-     "label": "Turkish get-up 5 × 1 / side"
-    },
-    {
-     "exercise_id": "standing-press",
-     "sets": 3,
-     "min": 6,
-     "label": "Press 3 × 6 / side"
-    },
-    {
-     "exercise_id": "goblet-squat",
-     "sets": 3,
-     "min": 15,
-     "label": "Goblet squat 3 × 15"
-    }
-   ]
-  },
-  {
-   "id": "split",
-   "name": "Split",
-   "order": [
-    "split-lower",
-    "split-push",
-    "split-hinge",
-    "split-pull"
-   ],
-   "min_sessions": 0,
-   "min_days": 0,
-   "benchmarks": []
+   "id": "walk",
+   "name": "Walk",
+   "phase": "",
+   "kind": "walk",
+   "blurb": "",
+   "slots": []
   }
  ],
  "warmup": [
   {
-   "exercise_id": "halo",
-   "prescription": "5 each way"
-  },
-  {
-   "exercise_id": "wall-hinge",
-   "prescription": "10"
-  },
-  {
-   "exercise_id": "goblet-squat-hold",
-   "prescription": "30 s"
+   "exercise_id": "step-jack",
+   "secs": 30
   },
   {
    "exercise_id": "arm-circles",
-   "prescription": "10 each way"
+   "secs": 30
+  },
+  {
+   "exercise_id": "halo",
+   "secs": 30
+  },
+  {
+   "exercise_id": "wall-hinge",
+   "secs": 30
+  },
+  {
+   "exercise_id": "bodyweight-squat",
+   "secs": 30
   }
  ],
- "practice": [
-  "practice-mobility",
-  "practice-swing",
-  "practice-carry"
+ "cooldown": [
+  {
+   "exercise_id": "hip-flexor-stretch",
+   "secs": 60
+  },
+  {
+   "exercise_id": "t-spine-rotation",
+   "secs": 60
+  }
  ],
+ "short": "five",
+ "easy": "reset",
  "complexes": [
   "ajax-complex"
- ]
+ ],
+ "past_templates": {
+  "foundation-a": "Foundation A",
+  "foundation-b": "Foundation B",
+  "build-a": "Build A",
+  "build-b": "Build B",
+  "split-lower": "Lower body",
+  "split-push": "Push & core",
+  "split-hinge": "Hinge & conditioning",
+  "split-pull": "Pull & arms",
+  "practice-mobility": "Mobility practice",
+  "practice-swing": "Hinge & swing practice",
+  "practice-carry": "Carry & get-up practice"
+ }
 }

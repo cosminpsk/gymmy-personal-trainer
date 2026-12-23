@@ -16,12 +16,41 @@ var Go = []*goose.Migration{
 			return rebuildSessions(ctx, db, kindsBefore, "DELETE FROM sessions WHERE kind = 'complex'")
 		}},
 	),
+	// The one-bell plan: walks, push subscriptions for the reminder, and a fresh
+	// start at the first phase (its workouts are new, so old ones don't count).
+	goose.NewGoMigration(3,
+		&goose.GoFunc{RunDB: func(ctx context.Context, db *sql.DB) error {
+			if err := rebuildSessions(ctx, db, kindsWithWalk, ""); err != nil {
+				return err
+			}
+			return exec(ctx, db,
+				`CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL)`,
+				`INSERT INTO phase_events (date, phase, action)
+				 SELECT date('now', 'localtime'), 'foundation', 'start' WHERE EXISTS (SELECT 1 FROM phase_events)`)
+		}},
+		&goose.GoFunc{RunDB: func(ctx context.Context, db *sql.DB) error {
+			if err := exec(ctx, db, `DROP TABLE push_subscriptions`); err != nil {
+				return err
+			}
+			return rebuildSessions(ctx, db, kindsWithComplex, "DELETE FROM sessions WHERE kind = 'walk'")
+		}},
+	),
 }
 
 const (
 	kindsBefore      = "'strength', 'practice'"
 	kindsWithComplex = "'strength', 'practice', 'complex'"
+	kindsWithWalk    = "'strength', 'practice', 'complex', 'walk'"
 )
+
+func exec(ctx context.Context, db *sql.DB, qs ...string) error {
+	for _, q := range qs {
+		if _, err := db.ExecContext(ctx, q); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // rebuildSessions recreates the sessions table with a new set of allowed
 // kinds (SQLite can't alter a CHECK constraint). Foreign keys must be off

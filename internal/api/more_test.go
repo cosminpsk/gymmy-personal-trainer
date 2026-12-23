@@ -13,7 +13,7 @@ func setOf(id, unit string, perSide bool, load float64, done ...int) M {
 
 func postSimple(hs *harness, client, date string, exs ...M) {
 	hs.t.Helper()
-	hs.must(201, "POST", "/api/sessions", M{"client_id": client, "date": date, "kind": "strength", "template_id": "foundation-a",
+	hs.must(201, "POST", "/api/sessions", M{"client_id": client, "date": date, "kind": "strength", "template_id": "base-a",
 		"phase": "foundation", "started_at": date + "T10:00:00-05:00", "finished_at": date + "T10:30:00-05:00", "exercises": exs})
 }
 
@@ -24,8 +24,8 @@ func TestSettingsPartialMerge(t *testing.T) {
 	if s["units"] != "lb" || len(s["strength_days"].([]any)) != 3 || s["onboarded"] != true {
 		t.Errorf("after units = %v", s)
 	}
-	s = hs.must(200, "PUT", "/api/settings", M{"practice_days": []int{1}, "sound": false, "bell_kg": 16})
-	if s["units"] != "lb" || len(s["practice_days"].([]any)) != 1 || s["sound"] != false || num(s["bell_kg"]) != 16 {
+	s = hs.must(200, "PUT", "/api/settings", M{"remind_at": "07:30", "sound": false, "voice": false, "bell_kg": 16})
+	if s["units"] != "lb" || s["remind_at"] != "07:30" || s["sound"] != false || s["voice"] != false || num(s["bell_kg"]) != 16 {
 		t.Errorf("after days = %v", s)
 	}
 	if got := hs.must(200, "GET", "/api/settings", nil); got["units"] != "lb" {
@@ -33,11 +33,12 @@ func TestSettingsPartialMerge(t *testing.T) {
 	}
 }
 
-func TestSettingsRejectsOverlapAndBadDays(t *testing.T) {
+func TestSettingsRejects(t *testing.T) {
 	hs := newHarness(t, "2026-12-07 10:00")
 	hs.setup()
 	for name, body := range map[string]M{
-		"overlap":    {"practice_days": []int{0}},
+		"bad time":   {"remind_at": "7:30"},
+		"late time":  {"remind_at": "25:00"},
 		"bad day":    {"strength_days": []int{7}},
 		"duplicate":  {"strength_days": []int{1, 1}},
 		"bad units":  {"units": "stone"},
@@ -50,18 +51,25 @@ func TestSettingsRejectsOverlapAndBadDays(t *testing.T) {
 	}
 }
 
-func TestOfferAcceptAddsPracticeDay(t *testing.T) {
+// threeGoodWeeks logs three weeks on target (Mon, Wed, Fri) before 2026-12-28.
+func threeGoodWeeks(hs *harness) {
+	for _, d := range []string{"2026-12-07", "2026-12-09", "2026-12-11", "2026-12-14", "2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23", "2026-12-25"} {
+		postSimple(hs, d, d, setOf("goblet-squat", "reps", false, 12, 8, 8, 8))
+	}
+	hs.setNow("2026-12-28 10:00")
+}
+
+func TestOfferAcceptAddsADay(t *testing.T) {
 	hs := newHarness(t, "2026-12-07 10:00")
 	hs.setup()
-	hs.setNow("2026-12-10 10:00")
-	hs.must(200, "POST", "/api/phase", M{"action": "advance"})
+	threeGoodWeeks(hs)
 	offer := hs.must(200, "GET", "/api/today", nil)["offer"].(M)
-	if offer["adds"] != "practice" || num(offer["weekday"]) != 1 || num(offer["to"]) != 4 {
+	if num(offer["weekday"]) != 5 || num(offer["to"]) != 4 {
 		t.Fatalf("offer = %v", offer)
 	}
 	s := hs.must(200, "POST", "/api/offer/accept", nil)
-	if pd := s["practice_days"].([]any); len(pd) != 1 || num(pd[0]) != 1 {
-		t.Errorf("practice days = %v", pd)
+	if d := s["strength_days"].([]any); len(d) != 4 || num(d[3]) != 5 {
+		t.Errorf("days = %v", d)
 	}
 	today := hs.must(200, "GET", "/api/today", nil)
 	if today["offer"] != nil || num(today["target"]) != 4 {
@@ -75,15 +83,10 @@ func TestOfferAcceptAddsPracticeDay(t *testing.T) {
 func TestOfferDismissHidesForWeek(t *testing.T) {
 	hs := newHarness(t, "2026-12-07 10:00")
 	hs.setup()
-	hs.setNow("2026-12-10 10:00")
-	hs.must(200, "POST", "/api/phase", M{"action": "advance"})
+	threeGoodWeeks(hs)
 	hs.must(200, "POST", "/api/offer/dismiss", nil)
 	if o := hs.must(200, "GET", "/api/today", nil)["offer"]; o != nil {
 		t.Errorf("offer after dismiss = %v", o)
-	}
-	hs.setNow("2026-12-14 10:00") // next week, still within 7 days of the phase change
-	if o := hs.must(200, "GET", "/api/today", nil)["offer"]; o == nil {
-		t.Error("offer did not come back next week")
 	}
 }
 
@@ -198,8 +201,8 @@ func TestProgressVolumeAndBests(t *testing.T) {
 	if num(tot["sessions"]) != 2 || tot["volume_kg"].(float64) != 1296 {
 		t.Errorf("totals = %v", tot)
 	}
-	if p["gate"].(M)["phase"] != "foundation" {
-		t.Errorf("gate = %v", p["gate"])
+	if p["status"].(M)["phase"] != "foundation" {
+		t.Errorf("status = %v", p["status"])
 	}
 }
 

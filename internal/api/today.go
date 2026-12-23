@@ -1,8 +1,8 @@
 package api
 
 import (
+	"context"
 	"net/http"
-	"slices"
 
 	"gymmy/internal/programme"
 	"gymmy/internal/store"
@@ -74,30 +74,31 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
 type phaseView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
-	Week      int    `json:"week"`
+	Blurb     string `json:"blurb"`
 	StartedOn string `json:"started_on"`
 }
 
 type todayView struct {
-	Kind string   `json:"kind"` // strength | rest
+	Kind string   `json:"kind"` // train | easy
 	Done []string `json:"done"`
 }
 
 type todayResp struct {
-	Date          string                  `json:"date"`
-	Settings      store.Settings          `json:"settings"`
-	Phase         phaseView               `json:"phase"`
-	Gate          programme.GateStatus    `json:"gate"`
-	PhaseComplete bool                    `json:"phase_complete"`
-	Today         todayView               `json:"today"`
-	Plan          programme.SessionPlan   `json:"plan"`
-	Practice      programme.SessionPlan   `json:"practice"`
-	Complexes     []programme.SessionPlan `json:"complexes"` // offered every day
-	Week          []programme.WeekDay     `json:"week"`
-	Target        int                     `json:"target"`
-	StreakWeeks   int                     `json:"streak_weeks"`
-	Offer         *programme.Offer        `json:"offer"`
-	SwingUnlocked bool                    `json:"swing_unlocked"`
+	Date        string                  `json:"date"`
+	Settings    store.Settings          `json:"settings"`
+	Phase       phaseView               `json:"phase"`
+	Status      programme.PhaseStatus   `json:"status"`
+	Today       todayView               `json:"today"`
+	Plan        programme.SessionPlan   `json:"plan"`
+	Short       programme.SessionPlan   `json:"short"`     // the five-minute fallback
+	Easy        programme.SessionPlan   `json:"easy"`      // for the days between workouts
+	Complexes   []programme.SessionPlan `json:"complexes"` // offered every day
+	Week        []programme.WeekDay     `json:"week"`
+	Active      int                     `json:"active"` // days with any training this week
+	Target      int                     `json:"target"`
+	WalkMins    int                     `json:"walk_mins"` // walked this week
+	StreakWeeks int                     `json:"streak_weeks"`
+	Offer       *programme.Offer        `json:"offer"`
 }
 
 // snapshot is everything derived from settings, phase and history.
@@ -109,21 +110,31 @@ type snapshot struct {
 	state    programme.State
 }
 
-func (s *Server) load(r *http.Request) (snapshot, error) {
+func (s *Server) load(r *http.Request) (snapshot, error) { return s.loadCtx(r.Context()) }
+
+func (s *Server) loadCtx(ctx context.Context) (snapshot, error) {
 	var sn snapshot
 	var err error
-	if sn.settings, err = s.store.GetSettings(r.Context()); err != nil {
+	if sn.settings, err = s.store.GetSettings(ctx); err != nil {
 		return sn, err
 	}
-	if sn.phase, err = s.store.CurrentPhase(r.Context()); err != nil {
+	if sn.phase, err = s.store.CurrentPhase(ctx); err != nil {
 		return sn, err
 	}
-	if sn.sessions, err = s.store.AllSessions(r.Context()); err != nil {
+	if sn.sessions, err = s.store.AllSessions(ctx); err != nil {
 		return sn, err
 	}
 	sn.results = store.Results(sn.sessions)
 	sn.state = programme.Replay(s.cat, sn.results)
 	return sn, nil
+}
+
+func (s *Server) status(sn snapshot) programme.PhaseStatus {
+	return programme.Status(s.cat, sn.phase.Phase, sn.phase.Start, sn.results)
+}
+
+func (s *Server) nextWorkout(sn snapshot) programme.SessionPlan {
+	return programme.NextWorkout(s.cat, sn.phase.Phase, sn.phase.Start, sn.results, sn.state, sn.settings.BellKg)
 }
 
 func (s *Server) getToday(w http.ResponseWriter, r *http.Request) {
@@ -139,32 +150,34 @@ func (s *Server) getToday(w http.ResponseWriter, r *http.Request) {
 	today := s.today()
 	sch := sn.settings.Schedule()
 	p, _ := s.cat.Phase(sn.phase.Phase)
-	gate := programme.Gate(s.cat, sn.phase.Phase, sn.phase.Start, today, sn.results)
 	resp := todayResp{
-		Date:          today,
-		Settings:      sn.settings,
-		Phase:         phaseView{ID: p.ID, Name: p.Name, Week: programme.DaysBetween(sn.phase.Start, today)/7 + 1, StartedOn: sn.phase.Start},
-		Gate:          gate,
-		PhaseComplete: gate.Met,
-		Today:         todayView{Kind: "rest", Done: []string{}},
-		Plan:          programme.NextStrength(s.cat, sn.phase.Phase, sn.phase.Start, sn.results, sn.state, sn.settings.BellKg),
-		Practice:      programme.NextPractice(s.cat, sn.results, sn.state, sn.settings.BellKg),
-		Week:          programme.Week(today, sch, sn.results),
-		Target:        sch.Target(),
-		StreakWeeks:   programme.StreakWeeks(today, sch, sn.results),
-		Offer:         programme.StepUpOffer(sn.phase.Phase, sch, sn.phase.LastChange, today, sn.results, sn.settings.OfferDismissedWeek),
-		SwingUnlocked: programme.SwingUnlocked(s.cat, sn.results),
-		Complexes:     []programme.SessionPlan{},
+		Date:        today,
+		Settings:    sn.settings,
+		Phase:       phaseView{ID: p.ID, Name: p.Name, Blurb: p.Blurb, StartedOn: sn.phase.Start},
+		Status:      s.status(sn),
+		Today:       todayView{Kind: "easy", Done: []string{}},
+		Plan:        s.nextWorkout(sn),
+		Short:       programme.Practice(s.cat, s.cat.Short, sn.settings.BellKg),
+		Easy:        programme.Practice(s.cat, s.cat.Easy, sn.settings.BellKg),
+		Complexes:   []programme.SessionPlan{},
+		Week:        programme.Week(today, sch, sn.results),
+		Active:      programme.ActiveDays(sn.results)[programme.WeekStart(today)],
+		Target:      sch.Target(),
+		StreakWeeks: programme.StreakWeeks(today, sch, sn.results),
+		Offer:       programme.StepUpOffer(sch, today, sn.results, sn.settings.OfferDismissedWeek),
 	}
 	for _, id := range s.cat.Complexes {
 		resp.Complexes = append(resp.Complexes, programme.Complex(s.cat, id, sn.results, sn.settings.BellKg))
 	}
-	if slices.Contains(sch.StrengthDays, programme.Weekday(today)) {
-		resp.Today.Kind = "strength"
+	if programme.TrainToday(today, sch, sn.results) {
+		resp.Today.Kind = "train"
 	}
-	for _, x := range sn.results {
+	for _, x := range sn.sessions {
 		if x.Date == today {
 			resp.Today.Done = append(resp.Today.Done, x.Kind)
+		}
+		if x.Kind == "walk" && programme.WeekStart(x.Date) == programme.WeekStart(today) {
+			resp.WalkMins += minutes(x)
 		}
 	}
 	writeJSON(w, 200, resp)

@@ -23,19 +23,20 @@ func New(db *sql.DB) *Store { return &Store{db: db} }
 type Settings struct {
 	Units              string  `json:"units"` // kg | lb (body weight)
 	BellKg             float64 `json:"bell_kg"`
-	StrengthDays       []int   `json:"strength_days"`
-	PracticeDays       []int   `json:"practice_days"`
-	Sound              bool    `json:"sound"`
+	StrengthDays       []int   `json:"strength_days"` // training days, 0 = Monday
+	Sound              bool    `json:"sound"`         // beeps
+	Voice              bool    `json:"voice"`         // the spoken coach
+	RemindAt           string  `json:"remind_at"`     // "HH:MM" on training days; "" = never
 	Onboarded          bool    `json:"onboarded"`
 	OfferDismissedWeek string  `json:"offer_dismissed_week"`
 }
 
 func DefaultSettings() Settings {
-	return Settings{Units: "kg", BellKg: 12, StrengthDays: []int{0, 2, 4}, PracticeDays: []int{}, Sound: true}
+	return Settings{Units: "kg", BellKg: 12, StrengthDays: []int{0, 2, 4}, Sound: true, Voice: true}
 }
 
 func (s Settings) Schedule() programme.Schedule {
-	return programme.Schedule{StrengthDays: s.StrengthDays, PracticeDays: s.PracticeDays}
+	return programme.Schedule{Days: s.StrengthDays}
 }
 
 const settingsKey = "app"
@@ -50,11 +51,7 @@ func (s *Store) GetSettings(ctx context.Context) (Settings, error) {
 	if err != nil {
 		return st, err
 	}
-	err = json.Unmarshal([]byte(raw), &st)
-	if st.PracticeDays == nil {
-		st.PracticeDays = []int{}
-	}
-	return st, err
+	return st, json.Unmarshal([]byte(raw), &st)
 }
 
 func (s *Store) PutSettings(ctx context.Context, st Settings) error {
@@ -62,17 +59,67 @@ func (s *Store) PutSettings(ctx context.Context, st Settings) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO settings (key, value) VALUES (?, ?)
-		ON CONFLICT (key) DO UPDATE SET value = excluded.value`, settingsKey, string(b))
+	return s.SetValue(ctx, settingsKey, string(b))
+}
+
+// Value reads a raw settings row ("" when absent).
+func (s *Store) Value(ctx context.Context, key string) (string, error) {
+	var v string
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func (s *Store) SetValue(ctx context.Context, key, value string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO settings (key, value) VALUES (?, ?)
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value`, key, value)
 	return err
+}
+
+// ---------- push subscriptions ----------
+
+// PushSub is a browser's push subscription (one per installed app).
+type PushSub struct {
+	Endpoint string
+	P256dh   string // base64url
+	Auth     string // base64url
+}
+
+func (s *Store) AddPushSub(ctx context.Context, p PushSub) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO push_subscriptions (endpoint, p256dh, auth) VALUES (?, ?, ?)
+		ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth`, p.Endpoint, p.P256dh, p.Auth)
+	return err
+}
+
+func (s *Store) DeletePushSub(ctx context.Context, endpoint string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM push_subscriptions WHERE endpoint = ?`, endpoint)
+	return err
+}
+
+func (s *Store) PushSubs(ctx context.Context) ([]PushSub, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT endpoint, p256dh, auth FROM push_subscriptions`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PushSub
+	for rows.Next() {
+		var p PushSub
+		if err := rows.Scan(&p.Endpoint, &p.P256dh, &p.Auth); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }
 
 // ---------- phases ----------
 
 type PhaseInfo struct {
-	Phase      string // current phase ("" before setup)
-	Start      string // date of the latest event
-	LastChange string // date of the latest advance/repeat/early event ("" if none)
+	Phase string // current phase ("" before setup)
+	Start string // date of the latest event
 }
 
 func (s *Store) CurrentPhase(ctx context.Context) (PhaseInfo, error) {
@@ -80,13 +127,6 @@ func (s *Store) CurrentPhase(ctx context.Context) (PhaseInfo, error) {
 	err := s.db.QueryRowContext(ctx, `SELECT phase, date FROM phase_events ORDER BY id DESC LIMIT 1`).Scan(&p.Phase, &p.Start)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, nil
-	}
-	if err != nil {
-		return p, err
-	}
-	err = s.db.QueryRowContext(ctx, `SELECT date FROM phase_events WHERE action != 'start' ORDER BY id DESC LIMIT 1`).Scan(&p.LastChange)
-	if errors.Is(err, sql.ErrNoRows) {
-		err = nil
 	}
 	return p, err
 }
@@ -110,6 +150,8 @@ type SetsInput struct {
 	Rating     string  `json:"rating"`
 }
 
+// FinisherInput is the finisher of a session logged before the one-bell plan.
+// New sessions have none; it stays so the history is complete.
 type FinisherInput struct {
 	FinisherID    string `json:"finisher_id"`
 	Level         int    `json:"level"`
@@ -171,12 +213,6 @@ func (s *Store) InsertSession(ctx context.Context, in Session) (id int64, create
 			if _, err := tx.ExecContext(ctx, `INSERT INTO session_sets (session_exercise_id, set_no, done) VALUES (?, ?, ?)`, seID, i+1, d); err != nil {
 				return 0, false, err
 			}
-		}
-	}
-	if f := in.Finisher; f != nil {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO session_finishers (session_id, finisher_id, level, rounds_planned, rounds_done, rating)
-			VALUES (?, ?, ?, ?, ?, ?)`, id, f.FinisherID, f.Level, f.RoundsPlanned, f.RoundsDone, nullRating(f.Rating)); err != nil {
-			return 0, false, err
 		}
 	}
 	return id, true, tx.Commit()
@@ -304,11 +340,6 @@ func Results(sessions []Session) []programme.SessionResult {
 		for _, e := range s.Exercises {
 			r.Exercises = append(r.Exercises, programme.ExResult{SlotID: e.SlotID, ExerciseID: e.ExerciseID,
 				TargetSets: e.TargetSets, Target: e.Target, Done: e.Sets, Rating: programme.Rating(e.Rating)})
-		}
-		if f := s.Finisher; f != nil {
-			r.FinisherID, r.FinisherLevel = f.FinisherID, f.Level
-			r.FinisherRoundsDone, r.FinisherRoundsPlanned = f.RoundsDone, f.RoundsPlanned
-			r.FinisherRating = programme.Rating(f.Rating)
 		}
 		out = append(out, r)
 	}

@@ -15,44 +15,43 @@ type change struct {
 	ExerciseID     string `json:"exercise_id"`
 	Unit           string `json:"unit"`
 	PerSide        bool   `json:"per_side"`
-	FromSets       int    `json:"from_sets"`
 	FromTarget     int    `json:"from_target"`
-	ToSets         int    `json:"to_sets"`
 	ToTarget       int    `json:"to_target"`
 	Mastered       bool   `json:"mastered"`
-	NextExerciseID string `json:"next_exercise_id"` // harder variant when mastered
+	NextExerciseID string `json:"next_exercise_id"` // next on the ladder when mastered
 }
 
 type savedResp struct {
 	ID               int64    `json:"id"`
 	Changes          []change `json:"changes"`
-	SwingUnlockedNow bool     `json:"swing_unlocked_now"`
 	PhaseCompleteNow bool     `json:"phase_complete_now"`
 }
 
-func (s *Server) validateSession(in *store.Session, phase string) string {
+func (s *Server) validateSession(in *store.Session) string {
 	if in.ClientID == "" || len(in.ClientID) > 64 {
 		return "client_id is required (max 64 chars)"
 	}
 	if !validDate(in.Date) {
 		return "date must be YYYY-MM-DD"
 	}
-	if in.Kind != "strength" && in.Kind != "practice" && in.Kind != "complex" {
-		return `kind must be "strength", "practice" or "complex"`
+	if !slices.Contains([]string{"strength", "practice", "complex", "walk"}, in.Kind) {
+		return `kind must be "strength", "practice", "complex" or "walk"`
 	}
 	tpl, ok := s.cat.Template(in.TemplateID)
 	if !ok || tpl.Kind != in.Kind {
 		return "unknown template_id"
 	}
-	if in.Kind != "strength" {
-		in.Phase = phase
-	} else if _, ok := s.cat.Phase(in.Phase); !ok {
+	// Only planned workouts carry a phase; the rest are extra.
+	if _, ok := s.cat.Phase(in.Phase); !ok && (in.Kind == "strength" || in.Phase != "") {
 		return "unknown phase"
 	}
-	for _, ts := range []string{in.StartedAt, in.FinishedAt} {
-		if _, err := time.Parse(time.RFC3339, ts); err != nil {
-			return "started_at and finished_at must be RFC 3339 timestamps"
-		}
+	started, err1 := time.Parse(time.RFC3339, in.StartedAt)
+	finished, err2 := time.Parse(time.RFC3339, in.FinishedAt)
+	if err1 != nil || err2 != nil {
+		return "started_at and finished_at must be RFC 3339 timestamps"
+	}
+	if d := finished.Sub(started); in.Kind == "walk" && (d < time.Minute || d > 12*time.Hour) {
+		return "a walk is between a minute and 12 hours"
 	}
 	if len(in.Notes) > 2000 {
 		return "notes too long"
@@ -79,14 +78,6 @@ func (s *Server) validateSession(in *store.Session, phase string) string {
 			}
 		}
 	}
-	if f := in.Finisher; f != nil {
-		if _, ok := s.cat.Finisher(f.FinisherID); !ok {
-			return "unknown finisher_id"
-		}
-		if !validRating(f.Rating) || f.RoundsDone < 0 || f.RoundsDone > 50 || f.RoundsPlanned < 0 || f.RoundsPlanned > 50 || f.Level < 0 {
-			return "finisher values out of range"
-		}
-	}
 	return ""
 }
 
@@ -100,7 +91,7 @@ func (s *Server) postSession(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	if msg := s.validateSession(&in, before.phase.Phase); msg != "" {
+	if msg := s.validateSession(&in); msg != "" {
 		writeErr(w, 400, msg)
 		return
 	}
@@ -120,48 +111,40 @@ func (s *Server) postSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp.Changes = s.changes(in, before.state, after.state)
-	resp.SwingUnlockedNow = !programme.SwingUnlocked(s.cat, before.results) && programme.SwingUnlocked(s.cat, after.results)
 	if before.phase.Phase != "" {
-		today := s.today()
-		g0 := programme.Gate(s.cat, before.phase.Phase, before.phase.Start, today, before.results)
-		g1 := programme.Gate(s.cat, after.phase.Phase, after.phase.Start, today, after.results)
-		resp.PhaseCompleteNow = !g0.Met && g1.Met
+		resp.PhaseCompleteNow = !s.status(before).Complete && s.status(after).Complete
 	}
 	writeJSON(w, 201, resp)
 }
 
-// changes lists, per logged exercise, its targets before and after the session.
+// changes lists, per logged exercise, its target before and after the session.
 func (s *Server) changes(in store.Session, before, after programme.State) []change {
 	out := []change{}
-	tpl, _ := s.cat.Template(in.TemplateID)
 	if in.Kind != "strength" {
 		return out
 	}
+	tpl, _ := s.cat.Template(in.TemplateID)
 	for _, e := range in.Exercises {
 		if len(e.Sets) == 0 {
 			continue
 		}
 		for _, sl := range tpl.Slots {
-			if sl.ID == e.SlotID {
-				b, a := view(before.Ex[e.ExerciseID], sl.Scheme.MinSets, sl.Scheme.Min), view(after.Ex[e.ExerciseID], sl.Scheme.MinSets, sl.Scheme.Min)
-				c := change{ExerciseID: e.ExerciseID, Unit: e.Unit, PerSide: e.PerSide, FromSets: b.Sets, FromTarget: b.Target,
-					ToSets: a.Sets, ToTarget: a.Target, Mastered: a.Mastered && !b.Mastered}
-				if c.Mastered {
-					ex, _ := s.cat.Exercise(e.ExerciseID)
-					c.NextExerciseID = ex.Harder
-				}
-				out = append(out, c)
+			l, ok := sl.Link(e.ExerciseID)
+			if sl.ID != e.SlotID || !ok {
+				continue
 			}
+			b, a := before[e.ExerciseID], after[e.ExerciseID]
+			if !b.Seen {
+				b.Target = l.Min
+			}
+			c := change{ExerciseID: e.ExerciseID, Unit: e.Unit, PerSide: e.PerSide, FromTarget: b.Target, ToTarget: a.Target, Mastered: a.Mastered && !b.Mastered}
+			if i := slices.Index(sl.Chain, l); c.Mastered && i+1 < len(sl.Chain) {
+				c.NextExerciseID = sl.Chain[i+1].ID
+			}
+			out = append(out, c)
 		}
 	}
 	return out
-}
-
-func view(st programme.ExState, minSets, min int) programme.ExState {
-	if !st.Seen {
-		st.Sets, st.Target = minSets, min
-	}
-	return st
 }
 
 type sessionSummary struct {
@@ -173,7 +156,18 @@ type sessionSummary struct {
 	Exercises  int     `json:"exercises"`
 	TotalReps  int     `json:"total_reps"`
 	VolumeKg   float64 `json:"volume_kg"`
+	Minutes    int     `json:"minutes"`
 	FinishedAt string  `json:"finished_at"`
+}
+
+// minutes is how long a session took, start to finish.
+func minutes(x store.Session) int {
+	a, err1 := time.Parse(time.RFC3339, x.StartedAt)
+	b, err2 := time.Parse(time.RFC3339, x.FinishedAt)
+	if err1 != nil || err2 != nil {
+		return 0
+	}
+	return int(b.Sub(a).Round(time.Minute).Minutes())
 }
 
 // volume returns total reps and kg moved for rep-based sets (per-side sets count both sides).
@@ -234,8 +228,8 @@ func (s *Server) listSessions(w http.ResponseWriter, r *http.Request) {
 		if len(out) == limit {
 			break
 		}
-		tpl, _ := s.cat.Template(x.TemplateID)
-		sum := sessionSummary{ID: x.ID, Date: x.Date, Kind: x.Kind, TemplateID: x.TemplateID, Name: tpl.Name, FinishedAt: x.FinishedAt}
+		sum := sessionSummary{ID: x.ID, Date: x.Date, Kind: x.Kind, TemplateID: x.TemplateID, Name: s.cat.SessionName(x.TemplateID),
+			Minutes: minutes(x), FinishedAt: x.FinishedAt}
 		for _, e := range x.Exercises {
 			if len(e.Sets) > 0 {
 				sum.Exercises++
@@ -263,11 +257,10 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, err)
 		return
 	}
-	tpl, _ := s.cat.Template(x.TemplateID)
 	writeJSON(w, 200, struct {
 		store.Session
 		Name string `json:"name"`
-	}{x, tpl.Name})
+	}{x, s.cat.SessionName(x.TemplateID)})
 }
 
 func (s *Server) deleteSession(w http.ResponseWriter, r *http.Request) {

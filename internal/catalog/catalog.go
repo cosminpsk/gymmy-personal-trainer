@@ -1,5 +1,5 @@
 // Package catalog holds the exercise library and programme data (phases,
-// templates, finishers), embedded as JSON and validated at load.
+// templates), embedded as JSON and validated at load.
 package catalog
 
 import (
@@ -35,82 +35,80 @@ type Exercise struct {
 	Video     string   `json:"video"`
 }
 
-type Scheme struct {
-	MinSets  int    `json:"min_sets"`
-	MaxSets  int    `json:"max_sets"`
-	Min      int    `json:"min"`
-	Max      int    `json:"max"`
-	Step     int    `json:"step"`
-	Unit     string `json:"unit"` // reps | secs
-	RestSecs int    `json:"rest_secs"`
+// Link is one exercise on a slot's ladder, with the range of reps (or seconds
+// a side, for timed moves) to climb through before moving to the next one.
+type Link struct {
+	ID   string `json:"id"`
+	Min  int    `json:"min"`
+	Max  int    `json:"max"`
+	Step int    `json:"step,omitempty"` // default 1 rep or 5 seconds
 }
 
+// Slot is one move of a session. Its chain runs from the easiest exercise to
+// the hardest; the plan picks the first one not yet mastered.
 type Slot struct {
-	ID     string   `json:"id"`
-	Chain  []string `json:"chain"`
-	Scheme Scheme   `json:"scheme"`
-	Unlock string   `json:"unlock"` // "" | "swing"
+	ID    string `json:"id"`
+	Chain []Link `json:"chain"`
+	Unit  string `json:"unit"`           // reps | secs
+	Secs  int    `json:"secs,omitempty"` // length of the slot on the clock (default 60)
 }
 
+// Link returns the chain entry for an exercise.
+func (s Slot) Link(exerciseID string) (Link, bool) {
+	for _, l := range s.Chain {
+		if l.ID == exerciseID {
+			return l, true
+		}
+	}
+	return Link{}, false
+}
+
+// Template is one session. Strength and practice sessions run on the clock:
+// every slot starts on its own minute, for a number of rounds.
 type Template struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Phase      string `json:"phase"`
-	Kind       string `json:"kind"` // strength | practice | complex
-	EstMinutes int    `json:"est_minutes"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Phase         string `json:"phase"`
+	Kind          string `json:"kind"` // strength | practice | complex | walk
+	Blurb         string `json:"blurb"`
+	Rounds        int    `json:"rounds,omitempty"`
+	RoundRestSecs int    `json:"round_rest_secs,omitempty"` // breather between rounds
 	// AmrapMins is a complex's time cap: as many rounds of the slots, in order,
-	// as fit in this many minutes. Each slot's scheme gives the reps per round.
+	// as fit in this many minutes. Each slot's link gives the reps per round.
 	AmrapMins int    `json:"amrap_mins,omitempty"`
 	Slots     []Slot `json:"slots"`
-	Finisher  string `json:"finisher"`
 }
 
-type FinisherLevel struct {
-	Rounds   int `json:"rounds"`
-	WorkSecs int `json:"work_secs"`
-	RestSecs int `json:"rest_secs"`
-}
-
-type Finisher struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Format      string          `json:"format"` // intervals | circuit
-	ExerciseIDs []string        `json:"exercise_ids"`
-	Notes       []string        `json:"notes"` // per exercise in a circuit, e.g. "10 reps"
-	Unlock      string          `json:"unlock"`
-	Levels      []FinisherLevel `json:"levels"`
-}
-
-type Benchmark struct {
-	ExerciseID string `json:"exercise_id"`
-	Sets       int    `json:"sets"`
-	Min        int    `json:"min"`
-	Label      string `json:"label"`
-}
-
+// Phase is one block of the plan: a number of workouts rotating through Order,
+// the last of them the Test complex.
 type Phase struct {
-	ID          string      `json:"id"`
-	Name        string      `json:"name"`
-	Order       []string    `json:"order"`
-	MinSessions int         `json:"min_sessions"`
-	MinDays     int         `json:"min_days"`
-	Benchmarks  []Benchmark `json:"benchmarks"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Blurb    string   `json:"blurb"`
+	Order    []string `json:"order"`
+	Sessions int      `json:"sessions"`
+	Test     string   `json:"test"`
 }
 
-type WarmupItem struct {
-	ExerciseID   string `json:"exercise_id"`
-	Prescription string `json:"prescription"`
+// TimedItem is a warm-up or cool-down move done for time. One-sided moves
+// split the time between the sides.
+type TimedItem struct {
+	ExerciseID string `json:"exercise_id"`
+	Secs       int    `json:"secs"`
 }
 
 type Catalog struct {
-	Muscles   []Muscle     `json:"muscles"`
-	Exercises []Exercise   `json:"exercises"`
-	Templates []Template   `json:"templates"`
-	Finishers []Finisher   `json:"finishers"`
-	Phases    []Phase      `json:"phases"`
-	Warmup    []WarmupItem `json:"warmup"`
-	Practice  []string     `json:"practice"`
-	Complexes []string     `json:"complexes"` // offered every day, outside the programme
+	Muscles   []Muscle    `json:"muscles"`
+	Exercises []Exercise  `json:"exercises"`
+	Templates []Template  `json:"templates"`
+	Phases    []Phase     `json:"phases"`
+	Warmup    []TimedItem `json:"warmup"`
+	Cooldown  []TimedItem `json:"cooldown"`
+	Short     string      `json:"short"`     // the five-minute fallback
+	Easy      string      `json:"easy"`      // for the days between workouts
+	Complexes []string    `json:"complexes"` // offered every day, outside the plan
+	// PastTemplates names sessions logged with earlier plans, for the history.
+	PastTemplates map[string]string `json:"past_templates"`
 }
 
 // Load parses the embedded catalog and validates it.
@@ -146,13 +144,16 @@ func (c *Catalog) Template(id string) (Template, bool) {
 	return Template{}, false
 }
 
-func (c *Catalog) Finisher(id string) (Finisher, bool) {
-	for _, f := range c.Finishers {
-		if f.ID == id {
-			return f, true
-		}
+// SessionName is the display name for a logged session's template, including
+// templates of earlier plans.
+func (c *Catalog) SessionName(templateID string) string {
+	if t, ok := c.Template(templateID); ok {
+		return t.Name
 	}
-	return Finisher{}, false
+	if n, ok := c.PastTemplates[templateID]; ok {
+		return n
+	}
+	return "Workout"
 }
 
 func (c *Catalog) Phase(id string) (Phase, bool) {
@@ -172,22 +173,6 @@ func (c *Catalog) NextPhase(id string) string {
 		}
 	}
 	return ""
-}
-
-// Variants returns id followed by every exercise reachable through Harder links.
-func (c *Catalog) Variants(id string) []string {
-	var out []string
-	seen := map[string]bool{}
-	for id != "" && !seen[id] {
-		seen[id] = true
-		out = append(out, id)
-		e, ok := c.Exercise(id)
-		if !ok {
-			break
-		}
-		id = e.Harder
-	}
-	return out
 }
 
 const videoPrefix = "https://www.youtube.com/results?search_query="
@@ -260,76 +245,89 @@ func (c *Catalog) Validate() error {
 		}
 	}
 
-	checkScheme := func(where string, s Scheme) {
-		if s.Min < 0 || s.Min > s.Max || s.MinSets < 1 || s.MinSets > s.MaxSets || (s.Unit != "reps" && s.Unit != "secs") {
-			bad("%s: invalid scheme %+v", where, s)
-		}
-	}
-	finishers := map[string]bool{}
-	for _, f := range c.Finishers {
-		finishers[f.ID] = true
-		if len(f.Levels) == 0 {
-			bad("finisher %s: no levels", f.ID)
-		}
-		for _, id := range f.ExerciseIDs {
-			if _, ok := ex[id]; !ok {
-				bad("finisher %s: unknown exercise %q", f.ID, id)
-			}
-		}
-	}
 	templates := map[string]Template{}
 	for _, t := range c.Templates {
+		if _, dup := templates[t.ID]; dup {
+			bad("template %s: duplicate id", t.ID)
+		}
 		templates[t.ID] = t
-		if t.Kind != "strength" && t.Kind != "practice" && t.Kind != "complex" {
+		switch t.Kind {
+		case "strength", "practice":
+			if t.Rounds < 1 {
+				bad("template %s: rounds %d", t.ID, t.Rounds)
+			}
+		case "complex", "walk":
+		default:
 			bad("template %s: kind %q", t.ID, t.Kind)
 		}
 		if (t.Kind == "complex") != (t.AmrapMins > 0) {
 			bad("template %s: amrap_mins %d with kind %q", t.ID, t.AmrapMins, t.Kind)
 		}
-		if t.Kind == "complex" && t.Finisher != "" {
-			bad("template %s: a complex has no finisher", t.ID)
-		}
-		if t.Finisher != "" && !finishers[t.Finisher] {
-			bad("template %s: unknown finisher %q", t.ID, t.Finisher)
+		if (t.Kind == "walk") != (len(t.Slots) == 0) {
+			bad("template %s: %d slots with kind %q", t.ID, len(t.Slots), t.Kind)
 		}
 		for _, s := range t.Slots {
+			where := fmt.Sprintf("template %s slot %s", t.ID, s.ID)
 			if len(s.Chain) == 0 {
-				bad("template %s slot %s: empty chain", t.ID, s.ID)
+				bad("%s: empty chain", where)
 			}
-			for _, id := range s.Chain {
-				if _, ok := ex[id]; !ok {
-					bad("template %s slot %s: unknown exercise %q", t.ID, s.ID, id)
+			if s.Unit != "reps" && s.Unit != "secs" {
+				bad("%s: unit %q", where, s.Unit)
+			}
+			for _, l := range s.Chain {
+				e, ok := ex[l.ID]
+				if !ok {
+					bad("%s: unknown exercise %q", where, l.ID)
+				}
+				if l.Min < 1 || l.Min > l.Max {
+					bad("%s: %s has an invalid range %d-%d", where, l.ID, l.Min, l.Max)
+				}
+				sides := 1
+				if e.PerSide {
+					sides = 2
+				}
+				if s.Unit == "secs" && l.Max*sides > SlotSecs(s) {
+					bad("%s: %s holds longer than its slot", where, l.ID)
 				}
 			}
-			checkScheme(fmt.Sprintf("template %s slot %s", t.ID, s.ID), s.Scheme)
 		}
 	}
+	isKind := func(id, kind string) bool { t, ok := templates[id]; return ok && t.Kind == kind }
 	for _, p := range c.Phases {
 		for _, id := range p.Order {
-			if t, ok := templates[id]; !ok || t.Kind != "strength" {
+			if !isKind(id, "strength") {
 				bad("phase %s: order has unknown strength template %q", p.ID, id)
 			}
 		}
-		for _, b := range p.Benchmarks {
-			if _, ok := ex[b.ExerciseID]; !ok {
-				bad("phase %s: benchmark exercise %q not found", p.ID, b.ExerciseID)
-			}
+		if len(p.Order) == 0 || p.Sessions < 2 {
+			bad("phase %s: %d sessions of %d templates", p.ID, p.Sessions, len(p.Order))
+		}
+		if !isKind(p.Test, "complex") {
+			bad("phase %s: test %q is not a complex", p.ID, p.Test)
 		}
 	}
-	for _, id := range c.Practice {
-		if t, ok := templates[id]; !ok || t.Kind != "practice" {
+	for _, id := range []string{c.Short, c.Easy} {
+		if !isKind(id, "practice") {
 			bad("practice template %q not found", id)
 		}
 	}
 	for _, id := range c.Complexes {
-		if t, ok := templates[id]; !ok || t.Kind != "complex" {
+		if !isKind(id, "complex") {
 			bad("complex template %q not found", id)
 		}
 	}
-	for _, w := range c.Warmup {
-		if _, ok := ex[w.ExerciseID]; !ok {
-			bad("warmup: unknown exercise %q", w.ExerciseID)
+	for _, w := range append(append([]TimedItem{}, c.Warmup...), c.Cooldown...) {
+		if _, ok := ex[w.ExerciseID]; !ok || w.Secs < 10 {
+			bad("warm-up or cool-down: %q for %d s", w.ExerciseID, w.Secs)
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// SlotSecs is how long a slot lasts on the clock.
+func SlotSecs(s Slot) int {
+	if s.Secs > 0 {
+		return s.Secs
+	}
+	return 60
 }

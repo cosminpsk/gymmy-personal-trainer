@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"slices"
+	"time"
 
 	"gymmy/internal/programme"
 	"gymmy/internal/store"
@@ -24,13 +25,11 @@ func validateSettings(st store.Settings) string {
 	if st.Units != "kg" && st.Units != "lb" {
 		return `units must be "kg" or "lb"`
 	}
-	if !validDays(st.StrengthDays) || !validDays(st.PracticeDays) {
+	if !validDays(st.StrengthDays) {
 		return "days must be distinct weekdays 0 (Mon) to 6 (Sun)"
 	}
-	for _, d := range st.PracticeDays {
-		if slices.Contains(st.StrengthDays, d) {
-			return "a day can't be both a strength day and a practice day"
-		}
+	if t, err := time.Parse("15:04", st.RemindAt); st.RemindAt != "" && (err != nil || t.Format("15:04") != st.RemindAt) {
+		return "remind_at must be a time like 07:30"
 	}
 	if st.BellKg < 4 || st.BellKg > 48 {
 		return "bell weight must be between 4 and 48 kg"
@@ -38,7 +37,7 @@ func validateSettings(st store.Settings) string {
 	return ""
 }
 
-// routesMore registers the settings, offer, body, progress and export routes.
+// routesMore registers the settings, offer, body, progress, export and push routes.
 func (s *Server) routesMore(m *http.ServeMux) {
 	m.HandleFunc("PUT /api/settings", s.putSettings)
 	m.HandleFunc("POST /api/offer/{action}", s.postOffer)
@@ -48,14 +47,18 @@ func (s *Server) routesMore(m *http.ServeMux) {
 	m.HandleFunc("GET /api/progress", s.getProgress)
 	m.HandleFunc("GET /api/export/sets.csv", s.exportSets)
 	m.HandleFunc("GET /api/export/body.csv", s.exportBody)
+	m.HandleFunc("GET /api/push/key", s.getPushKey)
+	m.HandleFunc("POST /api/push/subscribe", s.postPushSub)
+	m.HandleFunc("POST /api/push/test", s.postPushTest)
 }
 
 type settingsPatch struct {
 	Units        *string  `json:"units"`
 	BellKg       *float64 `json:"bell_kg"`
 	StrengthDays *[]int   `json:"strength_days"`
-	PracticeDays *[]int   `json:"practice_days"`
 	Sound        *bool    `json:"sound"`
+	Voice        *bool    `json:"voice"`
+	RemindAt     *string  `json:"remind_at"`
 }
 
 func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
@@ -77,18 +80,20 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	if p.StrengthDays != nil {
 		st.StrengthDays = *p.StrengthDays
 	}
-	if p.PracticeDays != nil {
-		st.PracticeDays = *p.PracticeDays
-	}
 	if p.Sound != nil {
 		st.Sound = *p.Sound
+	}
+	if p.Voice != nil {
+		st.Voice = *p.Voice
+	}
+	if p.RemindAt != nil {
+		st.RemindAt = *p.RemindAt
 	}
 	if msg := validateSettings(st); msg != "" {
 		writeErr(w, 400, msg)
 		return
 	}
 	slices.Sort(st.StrengthDays)
-	slices.Sort(st.PracticeDays)
 	if err := s.store.PutSettings(r.Context(), st); err != nil {
 		s.internal(w, err)
 		return
@@ -110,19 +115,14 @@ func (s *Server) postOffer(w http.ResponseWriter, r *http.Request) {
 	}
 	today := s.today()
 	st := sn.settings
-	offer := programme.StepUpOffer(sn.phase.Phase, st.Schedule(), sn.phase.LastChange, today, sn.results, st.OfferDismissedWeek)
+	offer := programme.StepUpOffer(st.Schedule(), today, sn.results, st.OfferDismissedWeek)
 	if offer == nil {
 		writeErr(w, 409, "no offer right now")
 		return
 	}
 	if action == "accept" {
-		if offer.Adds == "strength" {
-			st.StrengthDays = append(st.StrengthDays, offer.Weekday)
-			slices.Sort(st.StrengthDays)
-		} else {
-			st.PracticeDays = append(st.PracticeDays, offer.Weekday)
-			slices.Sort(st.PracticeDays)
-		}
+		st.StrengthDays = append(st.StrengthDays, offer.Weekday)
+		slices.Sort(st.StrengthDays)
 	}
 	st.OfferDismissedWeek = programme.WeekStart(today)
 	if err := s.store.PutSettings(r.Context(), st); err != nil {

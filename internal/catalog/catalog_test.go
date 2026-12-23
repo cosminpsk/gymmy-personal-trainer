@@ -21,46 +21,69 @@ func TestLoad(t *testing.T) {
 	}
 }
 
-func TestTemplatesMatchSpec(t *testing.T) {
+// The plan: three blocks of 12 workouts, three full-body days in rotation,
+// four moves a day, ending with the Ajax test.
+func TestPlanShape(t *testing.T) {
 	c := mustLoad(t)
 	want := map[string][]string{
-		"foundation": {"foundation-a", "foundation-b"},
-		"build":      {"build-a", "build-b"},
-		"split":      {"split-lower", "split-push", "split-hinge", "split-pull"},
+		"foundation": {"base-a", "base-b", "base-c"},
+		"build":      {"build-legs", "build-hinge", "build-whole"},
+		"split":      {"strong-legs", "strong-hinge", "strong-whole"},
 	}
 	for id, order := range want {
 		p, ok := c.Phase(id)
-		if !ok {
-			t.Fatalf("phase %s missing", id)
+		if !ok || !reflect.DeepEqual(p.Order, order) || p.Sessions != 12 || p.Test != "ajax-complex" {
+			t.Errorf("phase %s = %+v, want order %v", id, p, order)
 		}
-		if !reflect.DeepEqual(p.Order, order) {
-			t.Errorf("phase %s order = %v, want %v", id, p.Order, order)
+		for _, tid := range order {
+			tp, _ := c.Template(tid)
+			if tp.Phase != id || len(tp.Slots) != 4 || tp.Blurb == "" {
+				t.Errorf("template %s = %+v", tid, tp)
+			}
 		}
-	}
-	for _, tpl := range c.Templates {
-		if tpl.Kind == "strength" && tpl.Finisher == "" {
-			t.Errorf("strength template %s has no finisher", tpl.ID)
-		}
-	}
-	if len(c.Practice) != 3 {
-		t.Errorf("practice templates = %v", c.Practice)
-	}
-	f, _ := c.Phase("foundation")
-	if f.MinSessions != 10 || f.MinDays != 21 || len(f.Benchmarks) != 4 {
-		t.Errorf("foundation gate = %+v", f)
-	}
-	b, _ := c.Phase("build")
-	if b.MinSessions != 18 || b.MinDays != 42 || len(b.Benchmarks) != 4 {
-		t.Errorf("build gate = %+v", b)
 	}
 }
 
-func TestVariants(t *testing.T) {
+// Every rep has to fit in its slot with time left to breathe: three seconds a
+// rep, more for slow ones, is the most any target may take.
+func TestTargetsFitTheMinute(t *testing.T) {
 	c := mustLoad(t)
-	got := c.Variants("goblet-squat")
-	want := []string{"goblet-squat", "goblet-squat-tempo", "goblet-squat-pause"}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("Variants = %v, want %v", got, want)
+	pace := map[string]float64{ // seconds per rep where it isn't about 2.5
+		"two-hand-swing": 1.7, "one-arm-swing": 1.7, "hand-to-hand-swing": 1.7,
+		"goblet-squat-tempo": 5.5, "goblet-squat-pause": 4.5, "kb-deadlift-tempo": 5,
+		"clean-and-press": 4, "tgu-to-elbow": 6, "half-get-up": 12, "turkish-get-up": 35, "t-spine-rotation": 4, "halo": 4,
+	}
+	for _, tp := range c.Templates {
+		if tp.Kind == "complex" {
+			continue
+		}
+		for _, s := range tp.Slots {
+			for _, l := range s.Chain {
+				if s.Unit != "reps" {
+					continue
+				}
+				e, _ := c.Exercise(l.ID)
+				p := pace[l.ID]
+				if p == 0 {
+					p = 2.5
+				}
+				if e.PerSide {
+					p *= 2
+				}
+				if secs := p * float64(l.Max); secs > 0.92*float64(SlotSecs(s)) {
+					t.Errorf("%s: %d %s takes about %.0f s of %d", tp.ID, l.Max, l.ID, secs, SlotSecs(s))
+				}
+			}
+		}
+	}
+}
+
+func TestSessionName(t *testing.T) {
+	c := mustLoad(t)
+	for id, want := range map[string]string{"base-a": "Legs & push", "foundation-a": "Foundation A", "gone": "Workout"} {
+		if got := c.SessionName(id); got != want {
+			t.Errorf("SessionName(%s) = %q, want %q", id, got, want)
+		}
 	}
 }
 
@@ -92,17 +115,19 @@ func TestValidateRejects(t *testing.T) {
 			c.Exercises[a].Harder = "box-goblet-squat"
 			c.Exercises[b].Easier = "goblet-squat-pause"
 		}, "cycle"},
-		{"slot exercise missing", func(c *Catalog) { c.Templates[0].Slots[0].Chain = []string{"nope"} }, "unknown exercise"},
-		{"benchmark missing", func(c *Catalog) { c.Phases[0].Benchmarks[0].ExerciseID = "nope" }, "benchmark"},
+		{"slot exercise missing", func(c *Catalog) { c.Templates[0].Slots[0].Chain[0].ID = "nope" }, "unknown exercise"},
+		{"test missing", func(c *Catalog) { c.Phases[0].Test = "base-a" }, "not a complex"},
 		{"too few steps", func(c *Catalog) { c.Exercises[0].Steps = c.Exercises[0].Steps[:3] }, "steps"},
 		{"too few cues", func(c *Catalog) { c.Exercises[0].Cues = c.Exercises[0].Cues[:2] }, "cues"},
 		{"no mistakes", func(c *Catalog) { c.Exercises[0].Mistakes = nil }, "mistakes"},
 		{"bad video", func(c *Catalog) { c.Exercises[0].Video = "https://example.com/x" }, "video"},
-		{"min > max", func(c *Catalog) { c.Templates[0].Slots[0].Scheme.Min = 99 }, "scheme"},
-		{"minsets > maxsets", func(c *Catalog) { c.Templates[0].Slots[0].Scheme.MinSets = 99 }, "scheme"},
+		{"min > max", func(c *Catalog) { c.Templates[0].Slots[0].Chain[0].Min = 99 }, "invalid range"},
+		{"no rounds", func(c *Catalog) { c.Templates[0].Rounds = 0 }, "rounds"},
+		{"hold longer than its slot", func(c *Catalog) { c.Templates[1].Slots[3].Chain[0].Max = 40 }, "longer than its slot"},
 		{"complex without a time cap", func(c *Catalog) { c.Templates[tpl(c, "ajax-complex")].AmrapMins = 0 }, "amrap_mins"},
 		{"time cap on a strength day", func(c *Catalog) { c.Templates[0].AmrapMins = 20 }, "amrap_mins"},
-		{"complex list names a practice", func(c *Catalog) { c.Complexes = []string{"practice-swing"} }, "complex template"},
+		{"short is not a practice", func(c *Catalog) { c.Short = "base-a" }, "practice template"},
+		{"complex list names a practice", func(c *Catalog) { c.Complexes = []string{"five"} }, "complex template"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -154,8 +179,8 @@ func TestAjaxComplex(t *testing.T) {
 	}
 	var got []string
 	for _, s := range a.Slots {
-		e, _ := c.Exercise(s.Chain[0])
-		n := s.Scheme.Min
+		e, _ := c.Exercise(s.Chain[0].ID)
+		n := s.Chain[0].Min
 		if e.PerSide {
 			n *= 2
 		}

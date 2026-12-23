@@ -83,6 +83,7 @@ func run(addr, dbPath string, log *slog.Logger) error {
 		return err
 	}
 	apiSrv := api.New(sqlDB, cat, log)
+	go apiSrv.RunReminders(ctx)
 
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiSrv.Handler())

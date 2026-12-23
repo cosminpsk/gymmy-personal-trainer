@@ -1,7 +1,9 @@
 package programme
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -13,270 +15,195 @@ func exIDs(p SessionPlan) []string {
 	return out
 }
 
-func strength(date, tpl string, ex ...ExResult) SessionResult {
-	return SessionResult{Date: date, TemplateID: tpl, Kind: "strength", Phase: phaseOf(tpl), Exercises: ex}
-}
-
-func phaseOf(tpl string) string {
-	switch tpl[:5] {
-	case "found":
-		return "foundation"
-	case "build":
-		return "build"
-	}
-	return "split"
+func strength(date, tpl string, exs ...ExResult) SessionResult {
+	phase := map[string]string{"base": "foundation", "buil": "build", "stro": "split"}[tpl[:4]]
+	return SessionResult{Date: date, TemplateID: tpl, Kind: "strength", Phase: phase, Exercises: exs}
 }
 
 func ex(slot, id string, rating Rating, done ...int) ExResult {
 	return ExResult{SlotID: slot, ExerciseID: id, Done: done, Rating: rating}
 }
 
-func TestNextStrengthRotatesAB(t *testing.T) {
-	c := cat(t)
-	p := NextStrength(c, "foundation", "2026-12-07", nil, Replay(c, nil), 12)
-	if p.TemplateID != "foundation-a" || p.Kind != "strength" || p.Phase != "foundation" {
-		t.Fatalf("first plan = %s/%s/%s", p.TemplateID, p.Kind, p.Phase)
-	}
-	hist := []SessionResult{strength("2026-12-07", "foundation-a")}
-	if p := NextStrength(c, "foundation", "2026-12-07", hist, Replay(c, hist), 12); p.TemplateID != "foundation-b" {
-		t.Errorf("second plan = %s, want foundation-b", p.TemplateID)
-	}
-	hist = append(hist, strength("2026-12-09", "foundation-b"))
-	if p := NextStrength(c, "foundation", "2026-12-07", hist, Replay(c, hist), 12); p.TemplateID != "foundation-a" {
-		t.Errorf("third plan = %s, want foundation-a", p.TemplateID)
-	}
-	if len(p.Warmup) != 4 || p.EstMinutes == 0 {
-		t.Errorf("warmup=%d est=%d", len(p.Warmup), p.EstMinutes)
-	}
+func complexDone(date string, rounds int, phase string) SessionResult {
+	return SessionResult{Date: date, TemplateID: "ajax-complex", Kind: "complex", Phase: phase,
+		Exercises: []ExResult{ex("squat", "goblet-squat", "", slices.Repeat([]int{10}, rounds)...)}}
 }
 
-func TestNextStrengthCountsOnlyCurrentPhaseSinceStart(t *testing.T) {
-	c := cat(t)
-	hist := []SessionResult{strength("2026-12-01", "foundation-a")} // before a repeat on 12-07
-	if p := NextStrength(c, "foundation", "2026-12-07", hist, Replay(c, hist), 12); p.TemplateID != "foundation-a" {
-		t.Errorf("plan = %s, want foundation-a after phase restart", p.TemplateID)
+const start = "2026-12-23"
+
+// block is n workouts of the first phase, a day apart, in rotation.
+func block(n int) []SessionResult {
+	var out []SessionResult
+	for i := range n {
+		out = append(out, strength(AddDays(start, i), []string{"base-a", "base-b", "base-c"}[i%3]))
 	}
+	return out
 }
 
-func TestSwingHiddenUntilUnlocked(t *testing.T) {
-	c := cat(t)
-	p := NextStrength(c, "foundation", "2026-12-07", nil, Replay(c, nil), 12)
-	if slices.Contains(exIDs(p), "two-hand-swing") {
-		t.Errorf("swing planned before unlock: %v", exIDs(p))
-	}
-}
-
-func TestSwingAppearsAfterTwoQualifyingDeadliftSessions(t *testing.T) {
-	c := cat(t)
-	one := []SessionResult{strength("2026-12-07", "foundation-a", ex("hinge", "kb-deadlift", OK, 10, 10, 10))}
-	if SwingUnlocked(c, one) {
-		t.Fatal("unlocked after one session")
-	}
-	weak := append(one, strength("2026-12-09", "foundation-b", ex("hinge", "kb-deadlift", Hard, 10, 10, 10)))
-	if SwingUnlocked(c, weak) {
-		t.Fatal("unlocked by a 'hard' session")
-	}
-	two := append(one, strength("2026-12-09", "foundation-b", ex("hinge", "kb-deadlift", Easy, 11, 10, 10)))
-	if !SwingUnlocked(c, two) {
-		t.Fatal("not unlocked after two qualifying sessions")
-	}
-	p := NextStrength(c, "foundation", "2026-12-07", two, Replay(c, two), 12)
-	if !slices.Contains(exIDs(p), "two-hand-swing") {
-		t.Errorf("swing missing after unlock: %v", exIDs(p))
-	}
-	if p.Finisher == nil || p.Finisher.ID != "bw-circuit" {
-		t.Errorf("foundation finisher = %+v", p.Finisher)
-	}
-}
-
-func TestFinisherFallsBackBeforeUnlock(t *testing.T) {
-	c := cat(t)
-	p := NextStrength(c, "build", "2026-12-07", nil, Replay(c, nil), 12)
-	if p.Finisher == nil || p.Finisher.ID != "bw-circuit" || p.Finisher.Rounds != 2 {
-		t.Errorf("finisher = %+v, want bw-circuit level 0", p.Finisher)
-	}
-}
-
-func TestTargetsComeFromState(t *testing.T) {
-	c := cat(t)
-	hist := []SessionResult{
-		strength("2026-12-07", "foundation-a", ex("hinge", "kb-deadlift", OK, 8, 8, 8)),
-		strength("2026-12-09", "foundation-b"),
-	}
-	p := NextStrength(c, "foundation", "2026-12-07", hist, Replay(c, hist), 12)
-	got := p.Exercises[0]
-	if got.ExerciseID != "kb-deadlift" || got.Sets != 3 || got.Target != 9 || got.LoadKg != 12 || got.Unit != "reps" || got.RestSecs != 90 {
-		t.Errorf("deadlift planned = %+v", got)
-	}
+func slotOf(p SessionPlan, id string) PlannedExercise {
 	for _, e := range p.Exercises {
-		if e.ExerciseID == "dead-bug" && (!e.PerSide || e.LoadKg != 0) {
-			t.Errorf("dead bug = %+v, want per side, bodyweight", e)
+		if e.SlotID == id {
+			return e
 		}
 	}
-	if p.Muscles["glutes"] != 1 || p.Muscles["front_delts"] != 0.5 {
+	return PlannedExercise{}
+}
+
+func TestNextWorkoutRotatesAndEndsWithTheTest(t *testing.T) {
+	c := cat(t)
+	want := strings.Fields("base-a base-b base-c base-a base-b base-c base-a base-b base-c base-a base-b ajax-complex base-a")
+	for n, id := range want {
+		hist := block(n)
+		if n > 11 {
+			hist[11] = complexDone(hist[11].Date, 6, "foundation")
+		}
+		p := NextWorkout(c, "foundation", start, hist, State{}, 12)
+		if p.TemplateID != id || p.Phase != "foundation" {
+			t.Errorf("workout %d = %s in %q, want %s", n+1, p.TemplateID, p.Phase, id)
+		}
+	}
+}
+
+func TestOnlyPlannedWorkoutsCount(t *testing.T) {
+	c := cat(t)
+	hist := []SessionResult{
+		strength("2026-12-20", "base-a"), // before the start
+		{Date: "2026-12-24", TemplateID: "foundation-a", Kind: "strength", Phase: "foundation"}, // an old plan's
+		{Date: "2026-12-24", TemplateID: "five", Kind: "practice"},
+		{Date: "2026-12-24", TemplateID: "walk", Kind: "walk"},
+		complexDone("2026-12-25", 5, ""), // for fun
+	}
+	if p := NextWorkout(c, "foundation", start, hist, State{}, 12); p.TemplateID != "base-a" {
+		t.Errorf("next = %s, want base-a", p.TemplateID)
+	}
+	if g := Status(c, "foundation", start, hist); g.Done != 0 || g.PlanDone != 0 {
+		t.Errorf("status = %+v", g)
+	}
+}
+
+func TestPlanCarriesTheClock(t *testing.T) {
+	c := cat(t)
+	p := NextWorkout(c, "foundation", start, nil, State{}, 12)
+	if !slices.Equal(exIDs(p), []string{"goblet-squat", "incline-push-up", "two-hand-swing", "dead-bug"}) {
+		t.Fatalf("first workout = %v", exIDs(p))
+	}
+	if p.Rounds != 3 || p.RoundRestSecs != 30 || len(p.Warmup) != 5 || len(p.Cooldown) != 2 || p.EstMinutes != 18 {
+		t.Errorf("plan = rounds %d rest %d warm-up %d cool-down %d, %d min", p.Rounds, p.RoundRestSecs, len(p.Warmup), len(p.Cooldown), p.EstMinutes)
+	}
+	if e := p.Exercises[0]; e.Target != 8 || e.Sets != 3 || e.SlotSecs != 60 || e.LoadKg != 12 || e.PerSide {
+		t.Errorf("squat = %+v", e)
+	}
+	if e := p.Exercises[3]; !e.PerSide || e.LoadKg != 0 {
+		t.Errorf("dead bug = %+v, want per side, bodyweight", e)
+	}
+	if p.Muscles["quads"] != 1 {
 		t.Errorf("muscles = %v", p.Muscles)
 	}
 }
 
-func TestMasteredMovesToHarderVariant(t *testing.T) {
+// The promise on the Today screen: never more than about 25 minutes.
+func TestWorkoutsStayShort(t *testing.T) {
 	c := cat(t)
-	st := Replay(c, nil)
-	st.Ex["box-goblet-squat"] = ExState{Sets: 4, Target: 15, Seen: true, Mastered: true}
-	p := NextStrength(c, "foundation", "2026-12-07", nil, st, 12)
-	var got PlannedExercise
-	for _, e := range p.Exercises {
-		if e.SlotID == "squat" {
-			got = e
-		}
-	}
-	if got.ExerciseID != "goblet-squat" || got.Sets != 3 || got.Target != 8 || got.Maxed {
-		t.Errorf("squat slot = %+v, want goblet-squat 3x8", got)
-	}
-}
-
-func TestMaxedChainFlagsHeavierBell(t *testing.T) {
-	c := cat(t)
-	st := Replay(c, nil)
-	for _, id := range c.Variants("box-goblet-squat") {
-		st.Ex[id] = ExState{Sets: 4, Target: 15, Seen: true, Mastered: true}
-	}
-	p := NextStrength(c, "foundation", "2026-12-07", nil, st, 12)
-	for _, e := range p.Exercises {
-		if e.SlotID == "squat" {
-			if e.ExerciseID != "goblet-squat-pause" || !e.Maxed || e.Sets != 4 || e.Target != 15 {
-				t.Errorf("squat slot = %+v, want maxed goblet-squat-pause 4x15", e)
+	for _, ph := range c.Phases {
+		for i, id := range ph.Order {
+			var hist []SessionResult
+			for j := range i {
+				hist = append(hist, SessionResult{Date: start, TemplateID: ph.Order[j], Kind: "strength", Phase: ph.ID})
 			}
-			return
+			if p := NextWorkout(c, ph.ID, start, hist, State{}, 12); p.TemplateID != id || p.EstMinutes < 15 || p.EstMinutes > 25 {
+				t.Errorf("%s = %s, %d minutes", id, p.TemplateID, p.EstMinutes)
+			}
 		}
 	}
-	t.Fatal("no squat slot")
+	if p := Practice(c, c.Short, 12); p.EstMinutes != 5 || len(p.Warmup) != 0 {
+		t.Errorf("short = %d minutes", p.EstMinutes)
+	}
+	if p := Practice(c, "base-a", 12); p.TemplateID != "" {
+		t.Errorf("Practice(strength) = %s", p.TemplateID)
+	}
 }
 
-func TestNextPracticeRotates(t *testing.T) {
+func TestLadder(t *testing.T) {
 	c := cat(t)
-	p := NextPractice(c, nil, Replay(c, nil), 12)
-	if p.TemplateID != "practice-mobility" || p.Kind != "practice" || p.Finisher != nil {
-		t.Errorf("practice = %s kind=%s fin=%v", p.TemplateID, p.Kind, p.Finisher)
+	st := State{"goblet-squat": {Target: 12, Seen: true, Mastered: true}}
+	if e := slotOf(NextWorkout(c, "foundation", start, nil, st, 12), "squat"); e.ExerciseID != "goblet-squat-tempo" || e.Target != 6 || e.Maxed {
+		t.Errorf("after mastering the squat = %+v, want tempo x6", e)
 	}
-	hist := []SessionResult{{Date: "2026-12-08", TemplateID: "practice-mobility", Kind: "practice"}}
-	p = NextPractice(c, hist, Replay(c, hist), 12)
-	if p.TemplateID != "practice-swing" || slices.Contains(exIDs(p), "two-hand-swing") {
-		t.Errorf("second practice = %s %v (swing must stay locked)", p.TemplateID, exIDs(p))
+	st["goblet-squat-tempo"] = ExState{Target: 8, Seen: true, Mastered: true}
+	if e := slotOf(NextWorkout(c, "foundation", start, nil, st, 12), "squat"); e.ExerciseID != "goblet-squat-tempo" || e.Target != 8 || !e.Maxed {
+		t.Errorf("top of the ladder = %+v, want maxed tempo x8", e)
+	}
+	// what you built carries into the next block
+	if e := slotOf(NextWorkout(c, "build", start, nil, st, 12), "squat"); e.ExerciseID != "goblet-squat-pause" || e.Maxed {
+		t.Errorf("next block = %+v, want the paused squat", e)
 	}
 }
 
-func benchSessions() []SessionResult {
-	return []SessionResult{strength("2026-12-10", "foundation-a",
-		ex("squat", "goblet-squat-tempo", OK, 12, 12, 13),
-		ex("hinge", "kb-deadlift", OK, 15, 15, 15),
-		ex("swing", "two-hand-swing", OK, 10, 10, 10, 10, 10),
-	), strength("2026-12-11", "foundation-b", ex("pull", "bent-over-row", OK, 12, 12, 12))}
-}
-
-func TestGateNeedsSessionsDaysAndBenchmarks(t *testing.T) {
+// Someone who does every workout as planned should always get a plan that can
+// be done, from the first workout to well past the last.
+func TestWholePlanSimulated(t *testing.T) {
 	c := cat(t)
 	var hist []SessionResult
-	for i := range 8 {
-		hist = append(hist, strength("2026-12-0"+string(rune('1'+i)), "foundation-a"))
-	}
-	hist = append(hist, benchSessions()...) // 10 sessions, all benchmarks
-	g := Gate(c, "foundation", "2026-12-01", "2026-12-22", hist)
-	if !g.Met || g.Sessions != 10 || g.Days != 21 || g.MinSessions != 10 || g.MinDays != 21 || g.Final {
-		t.Fatalf("gate = %+v, want met", g)
-	}
-	if g := Gate(c, "foundation", "2026-12-01", "2026-12-21", hist); g.Met {
-		t.Error("met with only 20 days")
-	}
-	if g := Gate(c, "foundation", "2026-12-01", "2026-12-22", hist[1:]); g.Met {
-		t.Error("met with 9 sessions")
-	}
-	noSwing := append(append([]SessionResult{}, hist[:9]...), strength("2026-12-11", "foundation-b", ex("pull", "bent-over-row", OK, 12, 12, 12)))
-	noSwing[8] = strength("2026-12-10", "foundation-a", ex("squat", "goblet-squat", OK, 12, 12, 12), ex("hinge", "kb-deadlift", OK, 15, 15, 15))
-	g = Gate(c, "foundation", "2026-12-01", "2026-12-22", noSwing)
-	if g.Met {
-		t.Error("met without the swing benchmark")
-	}
-	if b := g.Benchmarks[3]; b.Met || b.Label != "Swings 5 × 10" || b.Best != "" {
-		t.Errorf("swing benchmark = %+v", b)
-	}
-}
-
-func TestBenchmarkCountsHarderVariant(t *testing.T) {
-	c := cat(t)
-	g := Gate(c, "foundation", "2026-12-01", "2026-12-22", benchSessions())
-	if b := g.Benchmarks[0]; !b.Met || b.Best != "3×12" {
-		t.Errorf("goblet benchmark via tempo = %+v", b)
-	}
-	if b := g.Benchmarks[2]; !b.Met {
-		t.Errorf("row benchmark via bent-over row = %+v", b)
-	}
-}
-
-func TestBenchmarkBestShowsProgress(t *testing.T) {
-	c := cat(t)
-	hist := []SessionResult{strength("2026-12-10", "foundation-a", ex("hinge", "kb-deadlift", OK, 12, 11, 13))}
-	g := Gate(c, "foundation", "2026-12-01", "2026-12-12", hist)
-	if b := g.Benchmarks[1]; b.Met || b.Best != "3×11" {
-		t.Errorf("deadlift benchmark = %+v, want best 3×11", b)
-	}
-}
-
-func TestSplitIsFinal(t *testing.T) {
-	c := cat(t)
-	g := Gate(c, "split", "2026-01-01", "2026-12-22", nil)
-	if !g.Final || g.Met {
-		t.Errorf("split gate = %+v", g)
-	}
-}
-
-func complexDone(date string, rounds int) SessionResult {
-	s := SessionResult{Date: date, TemplateID: "ajax-complex", Kind: "complex", Phase: "foundation"}
-	for _, e := range [][2]any{{"squat", "goblet-squat"}, {"swing", "two-hand-swing"}} {
-		done := make([]int, rounds)
-		for i := range done {
-			done[i] = 10
+	date, seen := start, map[string]bool{}
+	for _, ph := range c.Phases {
+		begin := date
+		for n := range ph.Sessions + 14 {
+			if n >= ph.Sessions && c.NextPhase(ph.ID) != "" {
+				break
+			}
+			p := NextWorkout(c, ph.ID, begin, hist, Replay(c, hist), 12)
+			if len(p.Exercises) == 0 {
+				t.Fatalf("%s workout %d is empty", ph.ID, n+1)
+			}
+			s := SessionResult{Date: date, TemplateID: p.TemplateID, Kind: p.Kind, Phase: p.Phase}
+			for _, e := range p.Exercises {
+				seen[e.ExerciseID] = true
+				s.Exercises = append(s.Exercises, ex(e.SlotID, e.ExerciseID, OK, slices.Repeat([]int{e.Target}, max(e.Sets, 1))...))
+			}
+			hist, date = append(hist, s), AddDays(date, 2)
 		}
-		s.Exercises = append(s.Exercises, ExResult{SlotID: e[0].(string), ExerciseID: e[1].(string), Done: done})
+		if g := Status(c, ph.ID, begin, hist); !g.Complete {
+			t.Errorf("%s not complete: %+v", ph.ID, g)
+		}
+		date = AddDays(date, 1)
 	}
-	return s
+	for _, id := range []string{"push-up", "one-arm-swing", "turkish-get-up", "single-leg-rdl", "clean-and-press"} {
+		if !seen[id] {
+			t.Errorf("the plan never got to %s", id)
+		}
+	}
+}
+
+func TestStatus(t *testing.T) {
+	c := cat(t)
+	g := Status(c, "foundation", start, block(5))
+	if g != (PhaseStatus{Phase: "foundation", Done: 5, Sessions: 12, PlanDone: 5, PlanSize: 36}) {
+		t.Errorf("status = %+v", g)
+	}
+	full := append(block(11), complexDone("2027-01-10", 6, "foundation"))
+	if g := Status(c, "foundation", start, full); !g.Complete || g.PlanDone != 12 {
+		t.Errorf("full block = %+v", g)
+	}
+	if g := Status(c, "split", "2027-03-01", nil); !g.Final || g.PlanDone != 24 || g.Complete {
+		t.Errorf("last block = %+v", g)
+	}
 }
 
 func TestComplexPlan(t *testing.T) {
 	c := cat(t)
-	p := Complex(c, "ajax-complex", nil, 12)
+	hist := []SessionResult{complexDone("2026-12-07", 5, ""), complexDone("2026-12-08", 7, ""), complexDone("2026-12-09", 6, "")}
+	p := Complex(c, "ajax-complex", hist, 12)
 	want := []string{"one-arm-clean", "goblet-squat", "two-hand-swing", "american-swing", "kb-curl", "overhead-triceps-extension", "kb-pullover", "push-up"}
-	if !slices.Equal(exIDs(p), want) || p.Kind != "complex" || p.AmrapMins != 20 || len(p.Warmup) != 4 {
+	if !slices.Equal(exIDs(p), want) || p.Kind != "complex" || p.AmrapMins != 20 || p.Phase != "" {
 		t.Fatalf("plan = %+v", p)
 	}
 	if e := p.Exercises[0]; e.Target != 5 || !e.PerSide || e.LoadKg != 12 {
 		t.Errorf("clean = %+v, want 5 / side with 12 kg", e)
 	}
-	if e := p.Exercises[7]; e.Target != 5 || e.LoadKg != 0 {
-		t.Errorf("push-up = %+v, want 5 bodyweight", e)
+	if got := fmt.Sprint(p.BestRounds, p.LastRounds); got != "7 6" {
+		t.Errorf("best and last = %s, want 7 6", got)
 	}
-	if p.BestRounds != 0 || p.LastRounds != 0 {
-		t.Errorf("rounds before any = %d/%d", p.BestRounds, p.LastRounds)
-	}
-	hist := []SessionResult{complexDone("2026-12-07", 5), complexDone("2026-12-08", 7), complexDone("2026-12-09", 6)}
-	if p := Complex(c, "ajax-complex", hist, 12); p.BestRounds != 7 || p.LastRounds != 6 {
-		t.Errorf("best/last = %d/%d, want 7/6", p.BestRounds, p.LastRounds)
-	}
-	if p := Complex(c, "foundation-a", nil, 12); p.TemplateID != "" {
+	if p := Complex(c, "base-a", nil, 12); p.TemplateID != "" {
 		t.Errorf("Complex(strength template) = %s", p.TemplateID)
-	}
-}
-
-func TestComplexIsOutsideTheProgramme(t *testing.T) {
-	c := cat(t)
-	hist := []SessionResult{complexDone("2026-12-07", 8), complexDone("2026-12-08", 8)}
-	g := Gate(c, "foundation", "2026-12-01", "2026-12-22", hist)
-	if g.Sessions != 0 || g.Benchmarks[0].Best != "" || g.Benchmarks[3].Met {
-		t.Errorf("gate counted the complex: %+v", g)
-	}
-	if st := Replay(c, hist); len(st.Ex) != 0 {
-		t.Errorf("replay progressed from a complex: %+v", st.Ex)
-	}
-	if p := NextStrength(c, "foundation", "2026-12-01", hist, Replay(c, hist), 12); p.TemplateID != "foundation-a" {
-		t.Errorf("next strength = %s", p.TemplateID)
 	}
 }

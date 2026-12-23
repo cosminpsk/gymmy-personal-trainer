@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"gymmy/internal/catalog"
@@ -22,15 +23,22 @@ type Server struct {
 	log     *slog.Logger
 	now     func() time.Time
 	catETag string
+
+	keyMu      sync.Mutex // guards making the push key
+	pushClient *http.Client
 }
 
 func New(sqlDB *sql.DB, c *catalog.Catalog, log *slog.Logger) *Server {
 	sum := sha256.Sum256(c.JSON())
-	return &Server{store: store.New(sqlDB), cat: c, log: log, now: time.Now, catETag: `"` + hex.EncodeToString(sum[:8]) + `"`}
+	return &Server{store: store.New(sqlDB), cat: c, log: log, now: time.Now, catETag: `"` + hex.EncodeToString(sum[:8]) + `"`,
+		pushClient: &http.Client{Timeout: 15 * time.Second}}
 }
 
 // SetClock replaces the clock (tests).
 func (s *Server) SetClock(now func() time.Time) { s.now = now }
+
+// SetPushClient replaces the HTTP client used for notifications (tests).
+func (s *Server) SetPushClient(c *http.Client) { s.pushClient = c }
 
 // today is the server's local date as YYYY-MM-DD.
 func (s *Server) today() string { return s.now().Format(time.DateOnly) }

@@ -43,7 +43,7 @@ func TestMigrateIdempotent(t *testing.T) {
 	if err := db.Migrate(ctx, h.DB, migrations.FS, migrations.Go...); err != nil {
 		t.Fatalf("second migrate: %v", err)
 	}
-	for _, tbl := range []string{"settings", "phase_events", "sessions", "session_exercises", "session_sets", "session_finishers", "body_metrics"} {
+	for _, tbl := range []string{"settings", "phase_events", "sessions", "session_exercises", "session_sets", "session_finishers", "body_metrics", "push_subscriptions"} {
 		var n int
 		if err := h.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", tbl).Scan(&n); err != nil || n != 1 {
 			t.Errorf("table %s missing (err=%v)", tbl, err)
@@ -70,9 +70,9 @@ func TestCascadeDelete(t *testing.T) {
 	}
 }
 
-// The complex migration rebuilds sessions: logged workouts and their sets
+// Later migrations rebuild sessions: logged workouts and their sets
 // must survive it, and the cascade must still work afterwards.
-func TestComplexMigrationKeepsHistory(t *testing.T) {
+func TestMigrationsKeepHistory(t *testing.T) {
 	ctx := context.Background()
 	sqlDB, err := db.Open(ctx, filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -88,6 +88,7 @@ func TestComplexMigrationKeepsHistory(t *testing.T) {
 	mustExec(t, h, `INSERT INTO session_exercises (id, session_id, position, slot_id, exercise_id, unit, per_side, target_sets, target, load_kg, rating)
 		VALUES (1, 1, 0, 'hinge', 'kb-deadlift', 'reps', 0, 3, 8, 12, 'ok')`)
 	mustExec(t, h, `INSERT INTO session_sets (session_exercise_id, set_no, done) VALUES (1, 1, 8)`)
+	mustExec(t, h, `INSERT INTO phase_events (date, phase, action) VALUES ('2026-12-06', 'build', 'advance')`)
 	if _, err := h.ExecContext(ctx, `INSERT INTO sessions (client_id, date, kind, template_id, phase, started_at, finished_at)
 		VALUES ('x0', '2026-12-07', 'complex', 'ajax-complex', 'foundation', 'a', 'b')`); err == nil {
 		t.Fatal("version 1 accepted a complex")
@@ -102,8 +103,17 @@ func TestComplexMigrationKeepsHistory(t *testing.T) {
 	if n != 1 || fk != 1 {
 		t.Fatalf("after migrating: %d sets joined, foreign_keys=%d", n, fk)
 	}
+	// the new plan starts over at the first phase, today
+	var phase, action string
+	var fresh bool
+	h.QueryRowContext(ctx, "SELECT phase, action, date = date('now', 'localtime') FROM phase_events ORDER BY id DESC LIMIT 1").Scan(&phase, &action, &fresh)
+	if phase != "foundation" || action != "start" || !fresh {
+		t.Errorf("latest phase event = %s %s fresh=%v", phase, action, fresh)
+	}
+	mustExec(t, h, `INSERT INTO sessions (client_id, date, kind, template_id, phase, started_at, finished_at)
+		VALUES ('w1', '2026-12-08', 'walk', 'walk', '', '2026-12-08T07:00:00Z', '2026-12-08T07:25:00Z')`)
 	mustExec(t, h, `INSERT INTO sessions (id, client_id, date, kind, template_id, phase, started_at, finished_at)
-		VALUES (2, 'x1', '2026-12-08', 'complex', 'ajax-complex', 'foundation', '2026-12-08T07:00:00Z', '2026-12-08T07:25:00Z')`)
+		VALUES (7, 'x1', '2026-12-08', 'complex', 'ajax-complex', 'foundation', '2026-12-08T07:00:00Z', '2026-12-08T07:25:00Z')`)
 	if _, err := h.ExecContext(ctx, `INSERT INTO sessions (client_id, date, kind, template_id, phase, started_at, finished_at)
 		VALUES ('x2', '2026-12-07', 'cardio', 'x', 'foundation', 'a', 'b')`); err == nil {
 		t.Error("accepted an unknown kind")
