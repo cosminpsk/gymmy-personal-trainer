@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js'
 import { BODY_MESH, makePainter } from './muscleZones'
 import { bodyAxes, segmentDirs, type J3, type V3 } from '../pose3d'
-import { handAt, letGoTime, place3, styleAt, swapHand } from '../place3d'
+import { handAt, letGoTime, onForearm, PALM, place3, styleAt, swapHand } from '../place3d'
 import { mirror, type BellStyle, type Hand, type Move } from '../rig'
 
 // Mannequin bone names for each stick joint (used to anchor the figure).
@@ -36,7 +36,8 @@ export interface Instance {
 }
 
 export interface Mannequin {
-  instance(): Instance
+  /** A posable copy; the bell wears its weight in kg if given. */
+  instance(bellKg?: number): Instance
 }
 
 let cached: Promise<Mannequin> | null = null
@@ -53,13 +54,13 @@ export function loadMannequin(source: string | ArrayBuffer = '/models/mannequin.
 
 async function build(gltfP: Promise<{ scene: THREE.Group }>): Promise<Mannequin> {
   const gltf = await gltfP
-  return { instance: () => makeInstance(SkeletonUtils.clone(gltf.scene)) }
+  return { instance: (kg) => makeInstance(SkeletonUtils.clone(gltf.scene), kg) }
 }
 
 const v3 = () => new THREE.Vector3()
 const wp = (o: THREE.Object3D) => o.getWorldPosition(v3())
 
-function makeInstance(root: THREE.Object3D): Instance {
+function makeInstance(root: THREE.Object3D, bellKg?: number): Instance {
   const B = (n: string) => root.getObjectByName(n)!
   root.updateMatrixWorld(true)
   const rest: [THREE.Object3D, THREE.Vector3, THREE.Quaternion][] = []
@@ -115,7 +116,7 @@ function makeInstance(root: THREE.Object3D): Instance {
   const height = restSpan.high - restSpan.low
   const k = height / DATA_HEIGHT // data metres → model metres
 
-  const bell = makeBell(k)
+  const bell = makeBell(k, bellKg)
   const props = new THREE.Group() // world-space props: add to the scene beside root and bell
   let boxMesh: THREE.Mesh | null = null // sized and placed by pose()
 
@@ -230,7 +231,12 @@ function makeInstance(root: THREE.Object3D): Instance {
     const b = placed.blend > 0 ? bellCentre(held(next), h1) : a
     bell.position.copy(a.lerp(b, placed.blend))
     // Handle toward the gripping hand(s), the bell's face toward the figure's side.
-    const grip = gripPoint(placed.blend > 0.5 ? h1 : h0)
+    const hand = placed.blend > 0.5 ? h1 : h0
+    const grip = gripPoint(hand)
+    // Racked or pressed, the handle lies in the palm, past the wrist.
+    const palm = (i: number) => (hand !== 'both' && ['rack', 'stack'].includes(styleAt(m, i)) ? PALM * k : 0)
+    const past = palm(placed.frame) * (1 - placed.blend) + palm(next) * placed.blend
+    if (past) grip.addScaledVector(wp(B(hand === 'R' ? 'handr' : 'handl')).sub(wp(B(hand === 'R' ? 'lowerarmr' : 'lowerarml'))).normalize(), past)
     const handleUp = grip.sub(bell.position).normalize()
     if (handleUp.lengthSq() > 0.5) {
       bell.quaternion.setFromUnitVectors(up, handleUp)
@@ -294,7 +300,13 @@ function makeInstance(root: THREE.Object3D): Instance {
     dispose() {
       body.geometry.dispose()
       ;(body.material as THREE.Material).dispose()
-      bell.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
+      bell.traverse((o) => {
+        const m = o as THREE.Mesh
+        m.geometry?.dispose()
+        const mat = m.material as THREE.MeshStandardMaterial | undefined
+        mat?.map?.dispose()
+        mat?.dispose()
+      })
       props.clear()
     },
   }
@@ -320,22 +332,20 @@ function makeInstance(root: THREE.Object3D): Instance {
         return w.addScaledVector(up, -0.07 * k)
       case 'bottomUp':
         return w.addScaledVector(up, 0.07 * k)
-      case 'stack': {
-        const s = hand === 'R' ? 'r' : 'l'
-        const fore = h(s).sub(wp(B('lowerarm' + s))).normalize()
-        return w.addScaledVector(fore, 0.07 * k)
-      }
+      case 'stack':
       case 'rack': {
-        const s = hand === 'R' ? 'r' : 'l'
-        const out = wp(B('upperarm' + s)).sub(wp(B('upperarm' + (s === 'l' ? 'r' : 'l')))).normalize()
-        return w.addScaledVector(out, 0.08 * k).addScaledVector(up, -0.04 * k)
+        if (hand === 'both') return w.addScaledVector(foreDir('l'), 0.07 * k)
+        const left = wp(B('upperarml')).sub(wp(B('upperarmr')))
+        const torso = wp(B('neck_01')).sub(wp(B('pelvis'))).normalize()
+        const off = onForearm(style, hand, foreDir(hand === 'R' ? 'r' : 'l').toArray(), left.toArray(), torso.toArray())
+        return w.addScaledVector(new THREE.Vector3(...off), k)
       }
     }
   }
 
   function buildProps(group: THREE.Group, m: Move, s: number) {
     group.clear()
-    const mat = new THREE.MeshStandardMaterial({ color: '#3a4350', roughness: 0.85 })
+    const mat = new THREE.MeshStandardMaterial({ color: '#c9a978', roughness: 0.8 }) // plywood
     boxMesh = null
     if (m.box) {
       // A unit cube: pose() sizes and places it (it can depend on the side being shown).
@@ -370,17 +380,44 @@ const anchorJoint = (m: Move, side: 0 | 1): J3 => {
   return side ? (j.replace(/[LR]$/, (s) => (s === 'L' ? 'R' : 'L')) as J3) : j
 }
 
-function makeBell(k: number): THREE.Group {
+/** A cast-iron bell: flat base, thick handle and, if known, its weight on both faces. */
+function makeBell(k: number, kg?: number): THREE.Group {
   const g = new THREE.Group()
-  const mat = new THREE.MeshStandardMaterial({ color: '#2a2d31', roughness: 0.45, metalness: 0.6 })
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.105 * k, 32, 20), mat)
-  body.scale.y = 0.95
-  body.castShadow = true
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.065 * k, 0.016 * k, 12, 32, Math.PI * 1.25), mat)
-  handle.rotation.z = -Math.PI * 0.125
-  handle.position.y = 0.08 * k
-  handle.castShadow = true
+  const iron = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.5, metalness: 0.35 })
+  const profile = [[0, -0.1], [0.055, -0.1], [0.072, -0.088], [0.098, -0.045], [0.106, 0], [0.098, 0.042], [0.072, 0.078], [0.04, 0.095], [0, 0.1]]
+  const body = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(profile.map(([x, y]) => new THREE.Vector2(x * k, y * k))).getPoints(28), 40), iron)
+  const arch = new THREE.CatmullRomCurve3(
+    [[-0.05, 0.06], [-0.068, 0.115], [-0.05, 0.158], [0, 0.17], [0.05, 0.158], [0.068, 0.115], [0.05, 0.06]].map(([x, y]) => new THREE.Vector3(x * k, y * k, 0)),
+  )
+  const handle = new THREE.Mesh(new THREE.TubeGeometry(arch, 36, 0.0165 * k, 12), iron)
+  body.castShadow = handle.castShadow = true
   g.add(body, handle)
+  const map = kg ? weightLabel(kg) : null
+  if (map) {
+    const paint = new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })
+    for (const turn of [0, Math.PI]) {
+      // A patch of sphere just proud of the iron.
+      const patch = new THREE.Mesh(new THREE.SphereGeometry(0.1075 * k, 20, 14, Math.PI / 2 - 0.62, 1.24, Math.PI / 2 - 0.55, 1.1), paint)
+      patch.rotation.y = turn
+      g.add(patch)
+    }
+  }
   g.visible = false
   return g
+}
+
+function weightLabel(kg: number): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const x = c.getContext('2d')
+  if (!x) return null
+  x.fillStyle = '#f3efe4'
+  x.font = "800 104px 'Big Shoulders Display Variable', 'Arial Narrow', sans-serif"
+  x.textAlign = 'center'
+  x.textBaseline = 'middle'
+  x.fillText(String(kg), 64, 70)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
 }

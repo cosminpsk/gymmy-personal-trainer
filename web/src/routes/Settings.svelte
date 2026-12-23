@@ -1,10 +1,11 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte'
+  import Reminder from '../components/Reminder.svelte'
   import { phaseAction, putSettings } from '../lib/api'
   import { weekdayShort } from '../lib/format'
   import { hardReload } from '../lib/reload'
   import { app } from '../lib/state.svelte'
-  import type { Settings } from '../lib/types'
+  import type { SettingsPatch } from '../lib/types'
 
   const s = $derived(app.today!.settings)
   let saving = $state(false)
@@ -12,7 +13,7 @@
   let reloading = $state(false)
   const BELLS = [8, 10, 12, 14, 16, 20, 24]
 
-  async function save(patch: Partial<Omit<Settings, 'onboarded' | 'offer_dismissed_week'>>) {
+  async function save(patch: SettingsPatch) {
     saving = true
     error = ''
     try {
@@ -30,7 +31,7 @@
   }
 
   async function restartPhase() {
-    if (!confirm(`Start ${app.today!.phase.name} again from day one? Your workouts and targets stay; only the phase checklist restarts.`)) return
+    if (!confirm(`Start ${app.today!.phase.name} again from its first workout? Your history and reps stay; only the count restarts.`)) return
     saving = true
     try {
       await phaseAction('repeat')
@@ -48,30 +49,19 @@
   <div class="grid">
     <section class="card">
       <h2>Training days</h2>
-      <p class="muted">Full workouts, about 30 minutes. Leave a day off between them while you're starting out.</p>
+      <p class="muted">About 20 minutes each. Leave a day between them at first. Miss one? It waits for you.</p>
       <div class="days week" role="group" aria-label="Training days">
         {#each Array(7) as _, d (d)}
           <button
             class="chip"
             aria-pressed={s.strength_days.includes(d)}
-            disabled={saving || s.practice_days.includes(d) || (s.strength_days.length === 1 && s.strength_days.includes(d))}
+            disabled={saving || (s.strength_days.length === 1 && s.strength_days.includes(d))}
             onclick={() => save({ strength_days: toggle(s.strength_days, d) })}>{weekdayShort(d)}</button
           >
         {/each}
       </div>
-      <h3>Practice days</h3>
-      <p class="muted">Short mobility or technique sessions, 10–15 minutes. A gentle way to train more often.</p>
-      <div class="days week" role="group" aria-label="Practice days">
-        {#each Array(7) as _, d (d)}
-          <button
-            class="chip"
-            aria-pressed={s.practice_days.includes(d)}
-            disabled={saving || s.strength_days.includes(d)}
-            onclick={() => save({ practice_days: toggle(s.practice_days, d) })}>{weekdayShort(d)}</button
-          >
-        {/each}
-      </div>
-      <p class="muted small"><span class="num">{s.strength_days.length + s.practice_days.length}</span> days a week.</p>
+      <h3>Reminder</h3>
+      <Reminder />
     </section>
 
     <section class="card">
@@ -91,10 +81,17 @@
 
       <label class="switch">
         <span>
-          <strong>Timer sounds</strong>
-          <span class="muted">Beep and vibrate when rest ends</span>
+          <strong>Beeps</strong>
+          <span class="muted">Count you in and out of each move</span>
         </span>
         <input type="checkbox" role="switch" checked={s.sound} disabled={saving} onchange={(e) => save({ sound: e.currentTarget.checked })} />
+      </label>
+      <label class="switch">
+        <span>
+          <strong>Coach voice</strong>
+          <span class="muted">Says each move out loud, so you can put the phone down</span>
+        </span>
+        <input type="checkbox" role="switch" checked={s.voice} disabled={saving} onchange={(e) => save({ voice: e.currentTarget.checked })} />
       </label>
     </section>
 
@@ -105,9 +102,9 @@
         <a class="btn" href="/api/export/sets.csv" download><Icon name="download" size={18} />Workouts</a>
         <a class="btn" href="/api/export/body.csv" download><Icon name="download" size={18} />Body measurements</a>
       </div>
-      <h3>Phase</h3>
-      <p class="muted">You're in {app.today!.phase.name}, week {app.today!.phase.week}.</p>
-      <button class="btn ghost" disabled={saving} onclick={restartPhase}><Icon name="rotate-ccw" size={18} />Restart this phase</button>
+      <h3>Block</h3>
+      <p class="muted">You're in {app.today!.phase.name}, {app.today!.status.done} of {app.today!.status.sessions} workouts done.</p>
+      <button class="btn ghost" disabled={saving} onclick={restartPhase}><Icon name="rotate-ccw" size={18} />Restart this block</button>
     </section>
 
     <section class="card">
@@ -122,21 +119,23 @@
         }}><Icon name="refresh-cw" size={18} />Reload app</button
       >
       <details>
-        <summary>How the programme works</summary>
+        <summary>How the plan works</summary>
         <div class="about">
           <p>
-            <strong>Foundation</strong> teaches the basic patterns with full-body workouts three days a week: hinge, squat, push, pull, carry and core.
-            <strong>Build</strong> swaps in harder versions of each move. <strong>Split</strong> trains lower body, push, hinge and pull on separate days.
+            <strong>36 workouts, one bell.</strong> Three blocks of twelve: Base, Build and Strong. Each is about 20 minutes: warm-up, four moves, cool-down.
+            At three a week that's twelve weeks, but the count only moves when you train, so a missed week costs you nothing.
           </p>
           <p>
-            Each exercise climbs a ladder: more reps first, then another set, then a harder version. Rate each one honestly. "Too hard" twice and the
-            plan steps back; it never adds weight you don't have.
+            <strong>Every move gets a minute.</strong> Do your reps, rest for what's left. The clock and the voice run it; you only touch the phone to pause.
           </p>
           <p>
-            A phase ends when you've done enough sessions, spent enough days in it and hit its checkpoints. Then the app offers to add a training day,
-            working up toward every day.
+            <strong>The bell can't get heavier, so the moves get harder.</strong> First more reps, then a harder version: two hands to one, two legs to one, a
+            pause at the bottom. "Too hard" twice and it steps back.
           </p>
-          <p>The kettlebell swing unlocks once your deadlift is solid: two sessions of 3 × 10 that didn't feel too hard.</p>
+          <p>
+            <strong>Every twelfth workout is the Ajax complex</strong>, twenty minutes for rounds. Beat your last score.
+          </p>
+          <p><strong>Easy days:</strong> five minutes of loosening up and a walk. Walking adds up over a week and doesn't cost you recovery.</p>
           <p class="muted small">Not medical advice. Stop if anything hurts beyond normal muscle effort.</p>
         </div>
       </details>
@@ -193,10 +192,6 @@
   }
   .small {
     font-size: var(--fs-sm);
-  }
-  .small .num {
-    font-size: 1.2rem;
-    color: var(--chalk);
   }
   .switch {
     display: flex;

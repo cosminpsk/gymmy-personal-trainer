@@ -55,6 +55,27 @@ export function letGoTime(m: Move, t: number): number {
   return 0
 }
 
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: V3): V3 => times(a, 1 / (Math.hypot(...a) || 1))
+
+/** How far past the wrist the handle lies in the palm. */
+export const PALM = 0.07
+/**
+ * A bell held in one hand with the forearm up: from the wrist to the bell's
+ * middle, in metres. The handle lies across the palm and the bell hangs over
+ * the back of the hand onto the forearm: racked, on its outer side; pressed,
+ * on the side away from where the palm faces. Works in any right-handed frame.
+ */
+export function onForearm(style: 'rack' | 'stack', hand: Hand, fore: V3, shoulderLeft: V3, torso: V3): V3 {
+  const right = times(unit(shoulderLeft), -1)
+  const front = unit(cross(torso, right))
+  const side = hand === 'R' ? right : times(right, -1)
+  const toward = style === 'rack' ? plus(side, times(front, 0.2)) : plus(plus(cross(right, fore), times(front, -0.3)), times(side, 0.35))
+  const n = toward[0] * fore[0] + toward[1] * fore[1] + toward[2] * fore[2]
+  const back = unit(plus(toward, times(fore, -n))) // square to the forearm
+  return plus(times(fore, -0.045), times(back, 0.12))
+}
+
 /** Where the bell's body sits for a style, given the posed (unplaced) skeleton. */
 export function bellCentre(style: Exclude<BellStyle, 'floor'>, hand: Hand, j: Record<J3, V3>, pose: Pose): V3 {
   const both = hand === 'both'
@@ -73,15 +94,11 @@ export function bellCentre(style: Exclude<BellStyle, 'floor'>, hand: Hand, j: Re
       return plus(w, [0, -0.07, 0]) // hands on the horns, the bell body just below them
     case 'bottomUp':
       return plus(w, [0, 0.07, 0]) // upside down: the bell body just above the hands
-    case 'stack': {
-      const fore = d[hand === 'R' ? 'forearmR' : 'forearmL']
-      return plus(w, times(fore, 0.07)) // resting on the back of the forearm, past the wrist
-    }
+    case 'stack':
     case 'rack': {
-      // Tucked against the chest, the bell body on the outside of the forearm.
-      const out = times(plus(j.shoulderL, times(j.shoulderR, -1)), hand === 'R' ? -0.5 : 0.5)
-      const len = Math.hypot(...out) || 1
-      return plus(w, plus(times(out, 0.08 / len), [0, -0.04, 0]))
+      if (both) return plus(w, times(d.forearmL, 0.07)) // held up by the horns
+      const left = plus(j.shoulderL, times(j.shoulderR, -1))
+      return plus(w, onForearm(style, hand, d[hand === 'R' ? 'forearmR' : 'forearmL'], left, d.torso))
     }
   }
 }

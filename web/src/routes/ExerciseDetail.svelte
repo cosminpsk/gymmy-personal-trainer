@@ -1,17 +1,14 @@
 <script lang="ts">
   import ExerciseVisual from '../components/ExerciseVisual.svelte'
+  import HowTo from '../components/HowTo.svelte'
   import Icon from '../components/Icon.svelte'
+  import MoveThumb from '../components/MoveThumb.svelte'
   import { app } from '../lib/state.svelte'
 
   let { id, showBack = true }: { id: string; showBack?: boolean } = $props()
 
   const ex = $derived(app.exercise(id))
   const names = (ids: string[]) => ids.map((m) => app.muscles.get(m)?.name ?? m).join(', ')
-  const locked = $derived(!!ex && isSwing(ex.id) && !app.today?.swing_unlocked)
-
-  function isSwing(eid: string) {
-    return eid === 'two-hand-swing' || eid === 'one-arm-swing' || eid === 'hand-to-hand-swing'
-  }
   const patternName: Record<string, string> = {
     hinge: 'Hinge', squat: 'Squat', lunge: 'Lunge', push: 'Push', pull: 'Pull', carry: 'Carry', core: 'Core',
     getup: 'Get-up', mobility: 'Mobility', conditioning: 'Conditioning',
@@ -19,56 +16,39 @@
 </script>
 
 {#if !ex}
-  <p class="muted">That exercise isn't in the library.</p>
+  <p class="muted">That exercise isn't in the list.</p>
 {:else}
   <article>
     {#if showBack}
-      <a class="back" href="#/library"><Icon name="chevron-left" /> Library</a>
+      <a class="back" href="#/library"><Icon name="chevron-left" /> Moves</a>
     {/if}
     <header>
       <h1>{ex.name}</h1>
       <p class="muted">
         {patternName[ex.pattern] ?? ex.pattern}, {ex.load === 'kb' ? 'with the kettlebell' : 'bodyweight'}{ex.per_side ? ', one side at a time' : ''}
       </p>
-      {#if locked}
-        <p class="lock"><Icon name="lock" size={16} /> Unlocks once your deadlift is solid: 3 × 10 rated OK in two sessions.</p>
-      {/if}
     </header>
 
-    <div class="map"><ExerciseVisual {ex} size="lg" /></div>
+    <div class="look">
+      {#key ex.id}<ExerciseVisual {ex} />{/key}
+    </div>
+    <p class="muted small">Drag to walk round it, tap to pause. Red is what works.</p>
     <dl class="works">
       <div><dt><span class="sw primary"></span>Works</dt><dd>{names(ex.primary)}</dd></div>
       {#if ex.secondary.length}<div><dt><span class="sw secondary"></span>Also helps</dt><dd>{names(ex.secondary)}</dd></div>{/if}
     </dl>
 
-    <section>
-      <h2>How to do it</h2>
-      <ol class="steps">
-        {#each ex.steps as s}<li>{s}</li>{/each}
-      </ol>
-    </section>
-    <section>
-      <h2>Remember</h2>
-      <ul class="cues">
-        {#each ex.cues as c}<li>{c}</li>{/each}
-      </ul>
-    </section>
-    <section>
-      <h2>Avoid</h2>
-      <ul class="mistakes">
-        {#each ex.mistakes as m}<li>{m}</li>{/each}
-      </ul>
-    </section>
+    <HowTo {ex} />
 
     <a class="btn block" href={ex.video} target="_blank" rel="noopener noreferrer"><Icon name="external-link" size={18} /> Watch demo videos</a>
 
     {#if ex.easier || ex.harder}
       <nav class="variants" aria-label="Variations">
         {#if ex.easier}
-          <a href="#/library/{ex.easier}"><span class="muted">Easier</span><strong>{app.exName(ex.easier)}</strong></a>
+          <a href="#/library/{ex.easier}"><MoveThumb id={ex.easier} size={72} /><span class="muted">Easier</span><strong>{app.exName(ex.easier)}</strong></a>
         {/if}
         {#if ex.harder}
-          <a href="#/library/{ex.harder}"><span class="muted">Harder</span><strong>{app.exName(ex.harder)}</strong></a>
+          <a href="#/library/{ex.harder}"><MoveThumb id={ex.harder} size={72} /><span class="muted">Harder</span><strong>{app.exName(ex.harder)}</strong></a>
         {/if}
       </nav>
     {/if}
@@ -101,25 +81,20 @@
   h1 {
     font-size: 2rem;
   }
-  .lock {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    padding: 10px 12px;
-    border-radius: var(--r-sm);
-    background: var(--plate);
-    color: var(--dust);
-    font-size: var(--fs-sm);
-  }
-  .map {
-    padding: 18px 0 6px;
+  .look {
+    height: clamp(320px, 52vh, 460px);
     border-radius: var(--r-lg);
-    background: var(--plate);
+    overflow: hidden;
+  }
+  .small {
+    margin-top: -14px;
+    font-size: var(--fs-sm);
+    text-align: center;
   }
   .works {
     display: grid;
     gap: 8px;
-    margin: -8px 0 0;
+    margin: 0;
   }
   .works div {
     display: grid;
@@ -145,36 +120,6 @@
   }
   .sw.secondary {
     background: color-mix(in srgb, #e11d48 60%, #39414c);
-  }
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .steps {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-left: 1.6em;
-  }
-  .steps li::marker {
-    font-family: var(--font-num);
-    font-weight: 800;
-    color: var(--effort);
-    font-size: 1.15em;
-  }
-  .cues,
-  .mistakes {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-left: 1.2em;
-  }
-  .cues li {
-    font-weight: 700;
-  }
-  .mistakes li {
-    color: var(--dust);
   }
   .variants {
     display: grid;

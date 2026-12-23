@@ -15,15 +15,19 @@ const overheadR = { armR: 172, armROut: 10, forearmR: 176, forearmROut: 6 }
 // The free arm hangs a little away from the side.
 const freeR = { armR: 4, armROut: 14, forearmR: 8, forearmROut: 14 }
 const freeL = { armL: 4, armLOut: 14, forearmL: 8, forearmLOut: 14 }
-const wide = { thighLOut: 7, thighROut: 7 }
+const wide = { thighLOut: 13, thighROut: 13, shinLOut: 8, shinROut: 8, footLOut: 6, footROut: 6 }
 
 // Half-kneeling: left foot flat in front, right knee down (as the hip flexor stretch).
 const halfKneel: Pose = { ...stand, thighL: 95, shinL: 0, footL: 90, thighR: -2, shinR: -90, footR: -30 }
 
+// Halfway up the elbow points out to the front corner, the forearm straight up under the bell.
+const midL = { armL: 78, armLOut: 42, forearmL: 176, forearmLOut: -4 }
+const midR = { armR: 78, armROut: 42, forearmR: 176, forearmROut: -4 }
+
 // Rack, press to lockout, lower to the rack. The bell sits on the back of the forearm overhead.
-const press = (base: Pose, rack: Partial<Pose>, top: Partial<Pose>): Move['frames'] => [
-  { pose: { ...base, ...rack }, hold: 600, move: 900, effort: 0.4, bellStyle: 'rack' },
-  { pose: { ...base, ...top }, hold: 400, move: 1200, effort: 1, bellStyle: 'stack' },
+const press = (base: Pose, rack: Partial<Pose>, mid: Partial<Pose>, top: Partial<Pose>): Move['frames'] => [
+  { pose: { ...base, ...rack }, hold: 600, move: 1000, effort: 0.4, bellStyle: 'rack', via: { ...base, ...mid } },
+  { pose: { ...base, ...top }, hold: 500, move: 1300, effort: 1, bellStyle: 'stack', via: { ...base, ...mid } },
 ]
 
 // Push-ups: hands and toes planted, the body lowers as one piece. The
@@ -52,7 +56,7 @@ export const PUSH: Record<string, Move> = {
     grounded: ['heelL', 'kneeR'],
     planted: ['heelL', 'kneeR'],
     bell: { hand: 'R', style: 'rack' },
-    frames: press({ ...halfKneel, ...freeL }, rackR, overheadR),
+    frames: press({ ...halfKneel, ...freeL }, rackR, midR, overheadR),
   },
 
   // Stand tall, glutes tight; forearm stays vertical as the bell goes up.
@@ -61,7 +65,7 @@ export const PUSH: Record<string, Move> = {
     ...FLAT_FEET,
     perSide: true,
     bell: { hand: 'L', style: 'rack' },
-    frames: press({ ...stand, ...freeR }, rackL, overheadL),
+    frames: press({ ...stand, ...freeR }, rackL, midL, overheadL),
   },
 
   // Rack, press, back to the rack, drop into a hike and clean it up again.
@@ -71,8 +75,8 @@ export const PUSH: Record<string, Move> = {
     perSide: true,
     bell: { hand: 'L', style: 'rack' },
     frames: [
-      { pose: { ...stand, ...wide, ...freeR, ...rackL }, hold: 500, move: 900, effort: 0.4, bellStyle: 'rack' },
-      { pose: { ...stand, ...wide, ...freeR, ...overheadL }, hold: 300, move: 900, effort: 1, bellStyle: 'stack' },
+      { pose: { ...stand, ...wide, ...freeR, ...rackL }, hold: 500, move: 1000, effort: 0.4, bellStyle: 'rack', via: { ...stand, ...wide, ...freeR, ...midL } },
+      { pose: { ...stand, ...wide, ...freeR, ...overheadL }, hold: 400, move: 1000, effort: 1, bellStyle: 'stack', via: { ...stand, ...wide, ...freeR, ...midL } },
       { pose: { ...stand, ...wide, ...freeR, ...rackL }, hold: 200, move: 550, effort: 0.4, bellStyle: 'rack' },
       { pose: hikeL, hold: 0, move: 550, effort: 0.7, bellStyle: 'swing' },
     ],

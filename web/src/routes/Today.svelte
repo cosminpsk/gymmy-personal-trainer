@@ -1,13 +1,19 @@
 <script lang="ts">
-  import BodyMap from '../components/BodyMap.svelte'
   import BodyMetricSheet from '../components/BodyMetricSheet.svelte'
   import Icon from '../components/Icon.svelte'
+  import MoveThumb from '../components/MoveThumb.svelte'
   import PhaseCard from '../components/PhaseCard.svelte'
+  import PlanHero from '../components/PlanHero.svelte'
+  import PlanPath from '../components/PlanPath.svelte'
+  import Reminder from '../components/Reminder.svelte'
+  import WalkCard from '../components/WalkCard.svelte'
   import WeekDots from '../components/WeekDots.svelte'
   import { offer as offerAction } from '../lib/api'
-  import { fmtReps, fmtTarget, localDate, weekdayLong } from '../lib/format'
+  import { unlockVoice } from '../lib/coach'
+  import { localDate, weekdayLong } from '../lib/format'
   import { outbox } from '../lib/outbox.svelte'
   import { player } from '../lib/player.svelte'
+  import { pushSupport } from '../lib/push'
   import { go } from '../lib/router.svelte'
   import { app } from '../lib/state.svelte'
   import { unlockAudio } from '../lib/timer'
@@ -16,6 +22,7 @@
   const t = $derived(app.today!)
   let weighOpen = $state(false)
   let offerBusy = $state(false)
+  let anyway = $state(false) // the next workout on an easy day
 
   $effect(() => {
     if (!player.active) player.resume()
@@ -25,22 +32,35 @@
       })
   })
 
-  const doneStrength = $derived(t.today.done.includes('strength'))
-  // Complexes are extra, every day: they don't stand in for the day's programme.
-  const doneAny = $derived(t.today.done.some((k) => k !== 'complex'))
-  const doneComplex = $derived(t.today.done.includes('complex'))
-  const weekDone = $derived(t.week.reduce((n, d) => n + d.done.filter((k) => k !== 'complex').length, 0))
-  const isRest = $derived(t.today.kind === 'rest')
+  const trained = $derived(t.today.done.some((k) => k !== 'walk'))
+  const walked = $derived(t.today.done.includes('walk'))
+  const weekday = $derived(t.week.find((d) => d.date === t.date)?.weekday ?? 0)
+  const nextNo = $derived(t.status.plan_done + 1)
+  const nextDay = $derived(t.week.find((d) => d.date > t.date && d.planned)?.weekday ?? t.settings.strength_days[0])
+  const kicker = $derived(`Workout ${nextNo} of ${t.status.plan_size} · ${t.phase.name}`)
   const nextPhase = $derived.by(() => {
     const ps = app.catalog?.phases ?? []
-    const i = ps.findIndex((p) => p.id === t.phase.id)
-    return ps[i + 1]?.name ?? ''
+    return ps[ps.findIndex((p) => p.id === t.phase.id) + 1]
+  })
+  const headline = $derived.by(() => {
+    if (trained) return 'Done for today'
+    if (t.today.kind === 'easy') return 'Easy day'
+    return t.status.plan_done === 0 ? 'Day one' : 'Time to train'
   })
 
+  const NUDGE_KEY = 'gymmy.reminder-asked'
+  let asked = $state(typeof localStorage !== 'undefined' && !!localStorage.getItem(NUDGE_KEY))
+  const askReminder = $derived(!asked && !t.settings.remind_at && pushSupport() !== 'no')
+  function dismissReminder() {
+    asked = true
+    localStorage.setItem(NUDGE_KEY, '1')
+  }
+
   function start(plan: SessionPlan) {
-    unlockAudio()
     if (player.active && !confirm('You have a workout in progress. Start a new one instead?')) return
-    player.start(plan, localDate())
+    unlockAudio()
+    unlockVoice()
+    player.start(plan, localDate(), (id) => app.exercise(id)?.per_side ?? false)
     go('#/workout')
   }
 
@@ -55,68 +75,19 @@
   }
 </script>
 
-{#snippet complexCard(plan: SessionPlan)}
-  <section class="plan complex">
-    <div class="plan-head">
-      <div>
-        <p class="kicker">Every day</p>
-        <h2>{plan.name}</h2>
-        <p class="muted">
-          {plan.amrap_mins}-minute AMRAP: as many rounds as you can, resting when you need to.
-          {#if plan.best_rounds}Best <span class="num">{plan.best_rounds}</span> rounds, last time <span class="num">{plan.last_rounds}</span>.{/if}
-        </p>
-      </div>
-      <BodyMap intensities={plan.muscles} size="sm" captions={false} />
-    </div>
-    <ol class="moves">
-      {#each plan.exercises as e (e.slot_id)}
-        <li>
-          <a href="#/library/{e.exercise_id}">{app.exName(e.exercise_id)}</a>
-          <span class="target num">{fmtReps(e.target, e.unit, e.per_side)}</span>
-        </li>
-      {/each}
-    </ol>
-    {#if doneComplex}
-      <p class="done-line"><Icon name="circle-check" size={20} />Done today.</p>
-    {/if}
-    <button class="btn big block" class:primary={!doneComplex} class:ghost={doneComplex} onclick={() => start(plan)}>
-      <Icon name="play" />{doneComplex ? 'Go again' : `Start ${plan.name}`}
-    </button>
-  </section>
-{/snippet}
-
-{#snippet planCard(plan: SessionPlan, primary: boolean, cta: string)}
-  <section class="plan" class:primary>
-    <div class="plan-head">
-      <div>
-        <h2>{plan.name}</h2>
-        <p class="muted">About {plan.est_minutes} minutes, {plan.exercises.length} exercises{plan.finisher ? ' and a finisher' : ''}</p>
-      </div>
-      <BodyMap intensities={plan.muscles} size="sm" captions={false} />
-    </div>
-    <ol class="moves">
-      {#each plan.exercises as e (e.slot_id)}
-        <li>
-          <a href="#/library/{e.exercise_id}">{app.exName(e.exercise_id)}</a>
-          <span class="target num">{fmtTarget(e.sets, e.target, e.unit, e.per_side)}</span>
-        </li>
-      {/each}
-      {#if plan.finisher}
-        <li class="fin">
-          <span>{plan.finisher.name}</span>
-          <span class="target num">{plan.finisher.rounds} rounds</span>
-        </li>
-      {/if}
-    </ol>
-    <button class="btn big block" class:primary onclick={() => start(plan)}><Icon name="play" />{cta}</button>
-  </section>
+{#snippet mini(plan: SessionPlan, title: string, text: string)}
+  <button class="mini" onclick={() => start(plan)}>
+    <MoveThumb id={plan.exercises[0]?.exercise_id ?? ''} size={60} />
+    <span><strong>{title}</strong><span class="muted">{text}</span></span>
+    <Icon name="play" size={20} />
+  </button>
 {/snippet}
 
 <main class="page today">
   <header class="top">
     <div>
-      <p class="muted">{weekdayLong(t.week.find((d) => d.date === t.date)?.weekday ?? 0)}</p>
-      <h1>{t.phase.name} <span class="wk">week {t.phase.week}</span></h1>
+      <p class="muted">{weekdayLong(weekday)}</p>
+      <h1>{headline}</h1>
     </div>
     <button class="btn" onclick={() => (weighOpen = true)}><Icon name="scale" size={18} />Log weight</button>
   </header>
@@ -126,75 +97,73 @@
   {/if}
 
   <div class="grid">
-    <div class="main-col">
+    <div class="col">
       {#if player.active}
         <section class="resume">
-          <div>
-            <h2>Workout in progress</h2>
-            <p class="muted">{player.active.plan.name}, started {new Date(player.active.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
-          </div>
+          <h2>{player.active.plan.name}, paused</h2>
           <div class="row">
-            <button class="btn primary big" onclick={() => go('#/workout')}><Icon name="play" />Resume</button>
-            <button class="btn ghost" onclick={() => confirm('Discard this workout? Logged sets will be lost.') && player.discard()}>Discard</button>
+            <button class="btn primary big" onclick={() => go('#/workout')}><Icon name="play" />Carry on</button>
+            <button class="btn ghost" onclick={() => confirm('Throw this workout away?') && player.discard()}>Throw away</button>
           </div>
         </section>
       {/if}
 
-      {#if t.phase_complete}
-        <PhaseCard phaseName={t.phase.name} nextName={nextPhase} />
+      {#if t.status.complete}
+        <PhaseCard phaseName={t.phase.name} next={nextPhase} />
       {/if}
 
-      {#if doneStrength}
+      {#if trained}
         <section class="done">
-          <Icon name="circle-check" size={28} />
+          <Icon name="circle-check" size={34} />
           <div>
-            <h2>Done for today</h2>
-            <p class="muted">Rest and eat well. Next up: {t.plan.name}.</p>
+            <h2>That counts.</h2>
+            <p class="muted">Next: {t.plan.name}, {weekdayLong(nextDay)}.</p>
           </div>
         </section>
-        {#if !t.today.done.includes('practice')}
-          {@render planCard(t.practice, false, 'Optional practice')}
+        {#if !walked}
+          <WalkCard title="Finish with a walk" text="Ten easy minutes while you're still warm." />
         {/if}
-      {:else if isRest}
-        <section class="rest-note">
-          <h2>Rest day</h2>
-          <p class="muted">
-            {#if doneAny}Practice done. Nice.{:else}Recovery is when you get stronger. A short practice keeps the habit going.{/if}
-          </p>
-        </section>
-        {#if !doneAny}{@render planCard(t.practice, true, 'Start practice')}{/if}
-        {@render planCard(t.plan, false, 'Train anyway')}
+        {@render mini(t.plan, 'Go again', `${t.plan.name}, ${t.plan.est_minutes} min`)}
+      {:else if t.today.kind === 'easy' && !anyway}
+        <PlanHero plan={t.easy} kicker="Loosen up, then walk" onstart={() => start(t.easy)} />
+        <button class="btn ghost block" onclick={() => (anyway = true)}>I'd rather train</button>
       {:else}
-        {@render planCard(t.plan, true, 'Start workout')}
+        <PlanHero plan={t.plan} {kicker} onstart={() => start(t.plan)} />
+        {@render mini(t.short, 'Only got five minutes?', 'One quick round. It counts just the same.')}
       {/if}
 
-      {#each t.complexes ?? [] as c (c.template_id)}
-        {@render complexCard(c)}
+      {#each t.complexes as c (c.template_id)}
+        {#if c.template_id !== t.plan.template_id || trained}
+          {@render mini(c, c.name, c.best_rounds ? `${c.amrap_mins} min. Your best: ${c.best_rounds} rounds. Beat it?` : `${c.amrap_mins} min, as many rounds as you can`)}
+        {/if}
       {/each}
     </div>
 
-    <div class="side-col">
-      <section class="week-card">
-        <div class="week-head">
+    <div class="col">
+      <section class="card">
+        <div class="head">
           <h3>This week</h3>
-          <p class="muted">
-            {weekDone} of {t.target} sessions
-          </p>
+          <p class="muted">{t.active} of {t.target} days</p>
         </div>
         <WeekDots week={t.week} today={t.date} />
         {#if t.streak_weeks > 0}
-          <p class="streak"><Icon name="flame" size={18} /><span><span class="num">{t.streak_weeks}</span> week{t.streak_weeks > 1 ? 's' : ''} on target</span></p>
+          <p class="streak"><Icon name="flame" size={18} /><span><span class="num">{t.streak_weeks}</span> week{t.streak_weeks > 1 ? 's' : ''} in a row on target</span></p>
         {/if}
       </section>
 
+      {#if !trained && !walked}<WalkCard />{/if}
+
+      {#if askReminder}
+        <section class="card">
+          <h3>Want a nudge?</h3>
+          <Reminder ondismiss={dismissReminder} />
+        </section>
+      {/if}
+
       {#if t.offer}
-        <section class="offer">
+        <section class="card">
           <h3>Ready for {t.offer.to} days a week?</h3>
-          <p class="muted">
-            Add a {t.offer.adds === 'practice' ? 'short practice day' : 'strength day'} on {weekdayLong(t.offer.weekday)}s.
-            {t.offer.adds === 'practice' ? 'Practice days are 10–15 minutes of mobility and technique.' : ''}
-            You can change days in Settings.
-          </p>
+          <p class="muted">You've kept {t.offer.from} going for a while. {weekdayLong(t.offer.weekday)} would fit well.</p>
           <div class="row">
             <button class="btn primary" disabled={offerBusy} onclick={() => answerOffer('accept')}>Add {weekdayLong(t.offer.weekday)}</button>
             <button class="btn ghost" disabled={offerBusy} onclick={() => answerOffer('dismiss')}>Not now</button>
@@ -202,18 +171,13 @@
         </section>
       {/if}
 
-      <section class="gate">
-        <h3>Toward {t.gate.final ? 'your goals' : `the end of ${t.phase.name}`}</h3>
-        {#if t.gate.final}
-          <p class="muted">Split is the last phase. Keep rotating the days; the plan keeps making each move harder.</p>
-        {:else}
-          <ul>
-            <li class:met={t.gate.sessions >= t.gate.min_sessions}><Icon name={t.gate.sessions >= t.gate.min_sessions ? 'circle-check' : 'dumbbell'} size={18} />{t.gate.sessions} of {t.gate.min_sessions} sessions</li>
-            {#each t.gate.benchmarks as b (b.label)}
-              <li class:met={b.met}><Icon name={b.met ? 'circle-check' : 'dumbbell'} size={18} />{b.label}{#if b.best && !b.met}<span class="muted">, best {b.best}</span>{/if}</li>
-            {/each}
-          </ul>
-        {/if}
+      <section class="card">
+        <div class="head">
+          <h3>The plan</h3>
+          <p class="muted">{t.status.plan_done} of {t.status.plan_size}</p>
+        </div>
+        <PlanPath status={t.status} />
+        <p class="muted small">{t.phase.name}: {t.phase.blurb}</p>
       </section>
     </div>
   </div>
@@ -225,7 +189,7 @@
   .today {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
   }
   .top {
     display: flex;
@@ -241,13 +205,6 @@
     white-space: nowrap;
     padding: 0 14px;
   }
-  .wk {
-    display: block;
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--dust);
-    letter-spacing: 0;
-  }
   .banner {
     display: flex;
     gap: 8px;
@@ -259,110 +216,65 @@
     font-size: var(--fs-sm);
   }
   .grid,
-  .main-col,
-  .side-col {
+  .col {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
   }
-  section {
+  .card,
+  .resume,
+  .done {
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-  .plan {
-    padding: 18px;
+    padding: 16px;
     border-radius: var(--r-lg);
-    background: var(--plate);
-  }
-  .plan.primary {
     border: 1px solid var(--edge);
   }
-  .plan.complex {
-    border: 1px solid var(--effort);
-  }
-  .kicker {
-    color: var(--effort);
-    font-weight: 700;
-    font-size: var(--fs-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  .done-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-  }
-  .done-line :global(.icon) {
-    color: var(--ok);
-  }
-  .plan-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .plan-head h2 {
-    font-size: 1.6rem;
-  }
-  .moves {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .moves li {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid var(--edge);
-  }
-  .moves a {
-    text-decoration: none;
-    font-weight: 700;
-  }
-  .moves .fin {
-    color: var(--dust);
-  }
-  .target {
-    font-size: 1.35rem;
-    white-space: nowrap;
-  }
   .resume {
-    padding: 18px;
-    border-radius: var(--r-lg);
     border: 2px solid var(--effort);
     background: var(--plate);
+  }
+  .done {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    border: 0;
+    background: var(--plate);
+  }
+  .done :global(.icon) {
+    color: var(--ok);
+  }
+  .mini {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 10px 18px 10px 10px;
+    border: 0;
+    border-radius: var(--r-lg);
+    background: var(--plate);
+    text-align: left;
+    touch-action: manipulation;
+  }
+  .mini > span:nth-child(2) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+  }
+  .mini .muted {
+    font-size: var(--fs-sm);
+  }
+  .mini > :global(.icon) {
+    color: var(--effort);
   }
   .row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
   }
-  .done {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    padding: 18px;
-    border-radius: var(--r-lg);
-    background: var(--plate);
-  }
-  .done :global(.icon) {
-    color: var(--ok);
-  }
-  .rest-note {
-    gap: 4px;
-  }
-  .week-card,
-  .offer,
-  .gate {
-    padding: 16px;
-    border-radius: var(--r-lg);
-    border: 1px solid var(--edge);
-  }
-  .week-head {
+  .head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -380,24 +292,8 @@
     font-size: 1.4rem;
     color: var(--chalk);
   }
-  .gate ul {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .gate li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--dust);
-  }
-  .gate li.met {
-    color: var(--chalk);
-  }
-  .gate li.met :global(.icon) {
-    color: var(--ok);
+  .small {
+    font-size: var(--fs-sm);
   }
 
   @media (min-width: 768px) {
@@ -405,7 +301,7 @@
       display: grid;
       grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
       align-items: start;
-      gap: 24px;
+      gap: 20px;
     }
   }
 </style>

@@ -6,7 +6,7 @@
 
   function describe(d: WeekDay) {
     const parts = [weekdayLong(d.weekday)]
-    if (d.planned) parts.push(`${d.planned} day`)
+    if (d.planned) parts.push('training day')
     if (d.done.length) parts.push(`done: ${d.done.join(' and ')}`)
     return parts.join(', ')
   }
@@ -14,10 +14,10 @@
 
 <ol class="week" aria-label="This week">
   {#each week as d (d.date)}
-    {@const done = d.done.includes('strength') ? 'strength' : d.done.length ? 'practice' : ''}
+    {@const done = d.done.some((k) => k !== 'walk') ? 'trained' : d.done.length ? 'walked' : ''}
     <li class:today={d.date === today} aria-label={describe(d)}>
       <span class="day">{weekdayShort(d.weekday).slice(0, 2)}</span>
-      <span class="dot {d.planned} {done ? 'done-' + done : ''}" aria-hidden="true"></span>
+      <span class="dot {done}" class:planned={d.planned} aria-hidden="true"></span>
     </li>
   {/each}
 </ol>
@@ -53,22 +53,16 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    border: 2px dashed transparent;
   }
-  .dot.strength {
+  .dot.planned {
     border: 2px solid var(--dust-2);
   }
-  .dot.practice {
-    border: 2px dashed var(--dust-2);
-    transform: scale(0.75);
-  }
-  .dot.done-strength {
-    border-color: var(--effort);
+  .dot.trained {
+    border: 0;
     background: var(--effort);
-    transform: none;
   }
-  .dot.done-practice {
-    border-color: var(--chalk);
-    background: var(--chalk);
+  /* A walk doesn't fill the day; it marks it. */
+  .dot.walked {
+    background: radial-gradient(circle, var(--chalk) 0 28%, transparent 30%);
   }
 </style>

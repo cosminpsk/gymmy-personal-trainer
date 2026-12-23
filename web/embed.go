@@ -86,6 +86,8 @@ func contentType(ext string) string {
 		return "text/javascript; charset=utf-8"
 	case ".glb":
 		return "model/gltf-binary"
+	case ".webp":
+		return "image/webp"
 	}
 	if t := mime.TypeByExtension(ext); t != "" {
 		return t

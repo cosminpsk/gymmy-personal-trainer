@@ -17,13 +17,7 @@ export const toUnit = (kg: number, units: Units) => (units === 'lb' ? kgToLb(kg)
 
 export const fmtWeight = (kg: number, units: Units) => `${toUnit(kg, units).toFixed(1)} ${units}`
 
-export const fmtSets = (sets: number, target: number) => `${sets} × ${target}`
-
-export function fmtTarget(sets: number, target: number, unit: Unit, perSide: boolean): string {
-  return `${sets} × ${target}${unit === 'secs' ? ' s' : ''}${perSide ? ' / side' : ''}`
-}
-
-/** Reps (or seconds) for one round of a complex: "10", "5 / side". */
+/** Reps (or seconds) for one round: "10", "5 / side". */
 export function fmtReps(target: number, unit: Unit, perSide: boolean): string {
   return `${target}${unit === 'secs' ? ' s' : ''}${perSide ? ' / side' : ''}`
 }

@@ -42,7 +42,7 @@ describe('place3', () => {
     const rack: Move = { frames: [{ pose: { ...stand, armL: -10, forearmL: 160 }, hold: 1, move: 1, effort: 1 }], bell: { hand: 'L', style: 'rack' } }
     const p = place3(rack, 0)
     const d = Math.hypot(...([0, 1, 2] as const).map((i) => p.bell![i] - p.joints.chest[i]))
-    expect(d).toBeLessThan(0.3)
+    expect(d).toBeLessThan(0.33)
   })
   it('moves a one-hand bell to the other hand on the mirrored side', () => {
     const m: Move = { ...hinge, perSide: true, bell: { hand: 'L', style: 'hang' } }

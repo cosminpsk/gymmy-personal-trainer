@@ -7,7 +7,7 @@
 <script lang="ts">
   import BodyMap from '../components/BodyMap.svelte'
   import Icon from '../components/Icon.svelte'
-  import { fromExercise } from '../lib/muscles'
+  import MoveThumb from '../components/MoveThumb.svelte'
   import { router } from '../lib/router.svelte'
   import { app } from '../lib/state.svelte'
   import ExerciseDetail from './ExerciseDetail.svelte'
@@ -23,7 +23,6 @@
     ['', 'All'], ['hinge', 'Hinge'], ['squat', 'Squat'], ['lunge', 'Lunge'], ['push', 'Push'], ['pull', 'Pull'],
     ['core', 'Core'], ['getup', 'Get-up'], ['carry', 'Carry'], ['mobility', 'Mobility'], ['conditioning', 'Conditioning'],
   ]
-  const swings = ['two-hand-swing', 'one-arm-swing', 'hand-to-hand-swing']
 
   const selectedId = $derived(router.route.path.startsWith('/library/') ? decodeURIComponent(router.route.path.slice(9)) : '')
   const list = $derived(
@@ -32,39 +31,38 @@
     ),
   )
   const filterMap = $derived(muscle ? { [muscle]: 1 } : {})
-  const locked = (id: string) => swings.includes(id) && !app.today?.swing_unlocked
 </script>
 
 <main class="page lib" class:has-detail={!!selectedId}>
   <div class="browse">
-    <h1>Library</h1>
-    <section class="filter" aria-label="Filter by muscle">
-      <BodyMap intensities={filterMap} size="md" selected={muscle} onselect={(id) => (muscle = muscle === id ? '' : id)} />
-      <p class="hint">
-        {#if muscle}
-          Showing exercises for <strong>{app.muscles.get(muscle)?.name}</strong>
-          <button class="clear" onclick={() => (muscle = '')}><Icon name="x" size={16} /> Clear</button>
-        {:else}
-          <span class="muted">Tap a muscle to see exercises that work it.</span>
-        {/if}
-      </p>
-    </section>
+    <h1>Moves</h1>
     <div class="patterns" role="group" aria-label="Movement">
       {#each patterns as [id, label] (id)}
         <button class="chip" aria-pressed={pattern === id} onclick={() => (pattern = id)}>{label}</button>
       {/each}
     </div>
 
+    <details class="filter" open={!!muscle}>
+      <summary>{muscle ? `Works: ${app.muscles.get(muscle)?.name}` : 'Find by muscle'}<Icon name="chevron-down" size={20} /></summary>
+      <BodyMap intensities={filterMap} size="md" selected={muscle} onselect={(id) => (muscle = muscle === id ? '' : id)} />
+      <p class="hint">
+        {#if muscle}
+          <button class="clear" onclick={() => (muscle = '')}><Icon name="x" size={16} /> Clear</button>
+        {:else}
+          <span class="muted">Tap a muscle to see what works it.</span>
+        {/if}
+      </p>
+    </details>
+
     <ul class="list">
       {#each list as e (e.id)}
         <li>
           <a href="#/library/{e.id}" aria-current={selectedId === e.id ? 'page' : undefined}>
-            <BodyMap intensities={fromExercise(e)} size="sm" captions={false} />
+            <MoveThumb id={e.id} size={76} />
             <span class="name">
               <strong>{e.name}</strong>
               <span class="muted">{e.primary.map((m) => app.muscles.get(m)?.name ?? m).join(', ')}</span>
             </span>
-            {#if locked(e.id)}<span class="badge" title="Unlocks after the deadlift"><Icon name="lock" size={16} /></span>{/if}
           </a>
         </li>
       {:else}
@@ -89,9 +87,21 @@
     gap: 16px;
   }
   .filter {
-    padding: 16px 0 10px;
+    padding: 0 16px;
     border-radius: var(--r-lg);
     background: var(--plate);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--tap);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
   .hint {
     display: flex;
@@ -132,7 +142,7 @@
   }
   .list a {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr;
     align-items: center;
     gap: 14px;
     padding: 10px 4px;
@@ -150,10 +160,6 @@
   }
   .name .muted {
     font-size: var(--fs-sm);
-  }
-  .badge {
-    color: var(--dust);
-    padding-right: 6px;
   }
   .empty {
     padding: 24px 0;

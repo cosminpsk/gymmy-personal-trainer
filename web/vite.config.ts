@@ -26,8 +26,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,glb}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,glb,webp}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // the 3D mannequin model
+        importScripts: ['push.js'], // reminders
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

@@ -3,40 +3,40 @@
 # Gymmy
 
 A personal kettlebell trainer for one person with one 12 kg bell, training at home.
-It tells you what to do today, walks you through the workout set by set, makes each
-move a little harder as you get stronger, and tracks body weight. It's a mobile-first
-PWA (phone and tablet) served from this Raspberry Pi over a Tailscale Service:
+It shows what to do today, runs a 20-minute workout by the clock with a coach's voice,
+makes each move a little harder as you get stronger, and tracks walks and body weight.
+It's a mobile-first PWA (phone and tablet) served from this Raspberry Pi over a
+Tailscale Service:
 
 **https://gymmy.example-net.ts.net** (tailnet only)
 
-## The programme
+## The plan
 
-| Phase | Gate to move on | What it is |
-| --- | --- | --- |
-| Foundation | 10 sessions, 21 days, benchmarks | Full-body A/B workouts: hinge, squat, push, pull, carry, core |
-| Build | 18 sessions, 42 days, benchmarks | Full-body A/B with harder variations (one-arm swing, get-up, press) |
-| Split | open-ended | Rotating lower, push, hinge and pull days |
+36 numbered workouts, in three blocks of twelve: **Base** (3 rounds, two-handed basics),
+**Build** (4 rounds, one-arm and one-leg moves) and **Strong** (get-ups, pauses, overhead).
+Why it looks like this, with sources: [`docs/plan.md`](docs/plan.md).
 
-You start at 3 days a week and the app offers to add days as you go, working toward every day.
-
-- **Progression** is a ladder per exercise: more reps, then another set, then a harder
-  variation. Rating an exercise "Too hard" twice steps it back. Nothing is stored as
-  mutable state; it's replayed from the logged sessions, so deleting a workout reverts
-  its effect.
-- **Phase gates**: a minimum number of sessions and days, plus benchmarks (for example
-  deadlift 3 × 15). You can move on early from the Progress screen.
-- **Swing unlock**: two sessions of a deadlift variant at 3 × 10 or more, rated OK or easy.
-- **More days**: after a phase change, or three weeks in a row on target, Today offers
-  one more day a week (practice days first: 10–15 minutes of mobility and technique).
-- Exercises, templates, finishers and phases live in
+- **A workout** is a timed warm-up, four moves on the minute for 3 or 4 rounds, and a
+  cool-down: 18 to 24 minutes. Every twelfth is the Ajax complex, 20 minutes for rounds.
+- **The count moves only when you train.** Missed days cost nothing; the next workout waits.
+- **Progression** is a ladder per move: more reps, then a harder version. "Too hard" twice
+  steps it back. Nothing is stored as mutable state; it's replayed from the logged
+  sessions, so deleting a workout reverts its effect.
+- **Short days** have a five-minute round, easy days a reset and a walk. Everything but a
+  walk counts toward the week.
+- **Reminders**: one Web Push notification at a chosen time on training days, skipped if
+  you've already trained. The server signs and encrypts it itself (`internal/push`).
+- Exercises, workouts and blocks live in
   [`internal/catalog/catalog.json`](internal/catalog/catalog.json), validated at startup.
+  The blocks keep the ids `foundation`, `build` and `split` from the first version.
 
 ## Layout
 
 ```
 cmd/server/          main: flags, HTTP server, -backup
 internal/catalog/    embedded exercise catalog + validation
-internal/programme/  progression, plan selection, phase gates, weekly schedule (pure)
+internal/programme/  progression, next workout, blocks, weekly schedule (pure)
+internal/push/       Web Push: VAPID and message encryption
 internal/store/      SQLite queries
 internal/api/        JSON API
 internal/db/         open + goose migrations (migrations/)
@@ -58,10 +58,10 @@ Requires Go 1.27+, Node 24 and pnpm.
 
 ## The 3D exercise figure
 
-Every exercise plays as a 3D mannequin with the working muscles glowing; drag to
-rotate, pinch or scroll to zoom. Devices without WebGL, or a model that fails to
-load, get the 2D body map instead. three.js sits in its own lazy chunk
-(`Figure3D-*.js`), so the first screen doesn't pay for it.
+Every exercise plays as a 3D mannequin on a pale stage with the working muscles in red;
+drag to walk round it, tap to pause. Lists, and devices without WebGL, show stills of the
+same figure. three.js sits in its own lazy chunk (`Figure3D-*.js`), so the first screen
+doesn't pay for it.
 
 - **Moves** live in `web/src/lib/moves/`, one file per family (hinge, squat, push,
   pull, core, get-up, carry, mobility). A move is a list of keyframe poses in
@@ -74,6 +74,17 @@ load, get the 2D body map instead. three.js sits in its own lazy chunk
 - **`moves.test.ts`** checks every move on both sides: nothing below the floor,
   grounded joints down, planted joints still, the bell in hand, and every catalog
   exercise covered.
+
+### Stills
+
+`web/public/moves/*.webp` are the key poses of every move, rendered from the same data.
+After changing a move, with `make dev-web` running and playwright-core available:
+
+```sh
+cd web && node dev/stills.mjs http://127.0.0.1:5173 && node dev/stills.mjs --index
+```
+
+`ONLY=goblet-squat,halo` limits it to some moves.
 
 ### Contact sheet
 
@@ -117,17 +128,19 @@ make backup          # copy a live snapshot into ./backups
 | GET | `/api/health` | `{"ok":true}` |
 | GET | `/api/catalog` | exercises, muscles, phases (ETag) |
 | POST | `/api/setup` | first run: `{strength_days, units, weight?}` |
-| GET | `/api/today` | today's plan, practice option, week, gate, offer (409 until setup) |
+| GET | `/api/today` | today's workout, short and easy options, week, plan status, offer (409 until setup) |
 | POST | `/api/phase` | `{action: "advance" \| "early" \| "repeat"}` |
 | GET, PUT | `/api/settings` | PUT is a partial update |
 | POST | `/api/offer/{accept\|dismiss}` | answer the "add a day" offer |
-| POST | `/api/sessions` | log a workout; idempotent on `client_id` |
+| POST | `/api/sessions` | log a workout or a walk; idempotent on `client_id` |
 | GET | `/api/sessions?limit=&before_id=` | history, newest first |
 | GET, DELETE | `/api/sessions/{id}` | one workout |
 | GET | `/api/body-metrics?days=` | `{metrics, avg7}` |
 | POST | `/api/body-metrics` | add a weigh-in (see below) |
 | DELETE | `/api/body-metrics/{id}` | |
-| GET | `/api/progress` | weekly totals, bests, muscles this week, gate |
+| GET | `/api/progress` | weekly totals, bests, muscles this week, plan status |
+| GET | `/api/push/key` | public key for subscribing |
+| POST | `/api/push/subscribe`, `/api/push/test` | sign a device up; send it a test |
 | GET | `/api/export/sets.csv`, `/api/export/body.csv` | spreadsheets |
 
 ## Smart scale hook
@@ -163,4 +176,5 @@ Caveats:
 
 The 3D exercise figure is **Mannequiny** by GDQuest and contributors
 (<https://github.com/gdquest-demos/godot-3d-mannequin>), licensed CC-BY 4.0.
-`web/public/models/mannequin.glb` is that model with its animation clips removed.
+`web/public/models/mannequin.glb` is that model with its animation clips removed, and
+`web/public/moves/` are pictures of it.

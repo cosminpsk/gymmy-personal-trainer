@@ -7,6 +7,7 @@ import ExerciseVisual from './ExerciseVisual.svelte'
 import { resetWebGLCheck } from '../lib/webgl'
 
 const ex = catalog.exercises.find((e) => e.id === 'kb-deadlift') as unknown as Exercise
+const src = () => document.querySelector('img')?.getAttribute('src')
 
 let app: ReturnType<typeof mount> | null = null
 afterEach(() => {
@@ -14,24 +15,25 @@ afterEach(() => {
   app = null
   document.body.innerHTML = ''
   resetWebGLCheck()
+  vi.useRealTimers()
 })
 
-const chips = () => [...document.querySelectorAll('button.chip')].map((b) => b.textContent?.trim())
-
 describe('ExerciseVisual', () => {
-  it('falls back to the body map when the device has no WebGL', () => {
+  it('steps through the key poses when the device has no WebGL', () => {
+    vi.useFakeTimers()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     app = mount(ExerciseVisual, { target: document.body, props: { ex } })
     flushSync()
-    expect(chips()).not.toContain('Movement')
-    expect(document.querySelector('svg')).not.toBeNull() // the body map
+    expect(src()).toBe('/moves/kb-deadlift-0.webp')
+    vi.advanceTimersByTime(1100)
+    flushSync()
+    expect(src()).toBe('/moves/kb-deadlift-1.webp')
   })
 
-  it('offers the movement view when WebGL is there', () => {
+  it('shows the first pose while the 3D figure loads', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never)
     app = mount(ExerciseVisual, { target: document.body, props: { ex } })
     flushSync()
-    expect(chips()).toContain('Movement')
-    expect(chips()).toContain('Muscles')
+    expect(src()).toBe('/moves/kb-deadlift-0.webp')
   })
 })

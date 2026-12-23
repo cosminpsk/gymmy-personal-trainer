@@ -1,28 +1,31 @@
 import type { SessionPlan } from './types'
 
-/** A small strength plan used by tests. */
+/** A small two-round workout used by tests. */
 export const testPlan = (): SessionPlan => ({
-  template_id: 'foundation-a', name: 'Foundation A', kind: 'strength', phase: 'foundation', est_minutes: 30,
-  warmup: [{ exercise_id: 'halo', prescription: '5 each way' }],
+  template_id: 'base-a', name: 'Legs & push', kind: 'strength', phase: 'foundation', blurb: '', est_minutes: 7,
+  rounds: 2, round_rest_secs: 30,
+  warmup: [{ exercise_id: 'halo', secs: 30 }],
   exercises: [
-    { slot_id: 'hinge', exercise_id: 'kb-deadlift', unit: 'reps', per_side: false, maxed: false, sets: 3, target: 8, rest_secs: 90, load_kg: 12 },
-    { slot_id: 'carry', exercise_id: 'suitcase-carry', unit: 'secs', per_side: true, maxed: false, sets: 2, target: 20, rest_secs: 60, load_kg: 12 },
+    { slot_id: 'hinge', exercise_id: 'kb-deadlift', unit: 'reps', per_side: false, maxed: false, sets: 2, target: 8, slot_secs: 60, load_kg: 12 },
+    { slot_id: 'carry', exercise_id: 'suitcase-carry', unit: 'secs', per_side: true, maxed: false, sets: 2, target: 20, slot_secs: 60, load_kg: 12 },
   ],
-  finisher: { id: 'bw-circuit', name: 'Bodyweight circuit', format: 'circuit', exercise_ids: ['bodyweight-squat'], notes: ['10 reps'], level: 0, levels: 4, rounds: 2, work_secs: 0, rest_secs: 60 },
+  cooldown: [{ exercise_id: 'hip-flexor-stretch', secs: 60 }],
   muscles: { glutes: 1 },
 })
 
 /** A two-move complex: 20 minutes, as many rounds as possible. */
 export const testComplex = (): SessionPlan => ({
-  template_id: 'ajax-complex', name: 'Ajax complex', kind: 'complex', phase: '', est_minutes: 25, amrap_mins: 20,
-  warmup: [{ exercise_id: 'halo', prescription: '5 each way' }],
+  template_id: 'ajax-complex', name: 'Ajax complex', kind: 'complex', phase: '', blurb: '', est_minutes: 25, amrap_mins: 20,
+  rounds: 1, round_rest_secs: 0, warmup: [], cooldown: [],
   exercises: [
-    { slot_id: 'clean', exercise_id: 'one-arm-clean', unit: 'reps', per_side: true, maxed: false, sets: 1, target: 5, rest_secs: 0, load_kg: 12 },
-    { slot_id: 'push-up', exercise_id: 'push-up', unit: 'reps', per_side: false, maxed: false, sets: 1, target: 5, rest_secs: 0, load_kg: 0 },
+    { slot_id: 'clean', exercise_id: 'one-arm-clean', unit: 'reps', per_side: true, maxed: false, sets: 1, target: 5, slot_secs: 0, load_kg: 12 },
+    { slot_id: 'push-up', exercise_id: 'push-up', unit: 'reps', per_side: false, maxed: false, sets: 1, target: 5, slot_secs: 0, load_kg: 0 },
   ],
-  finisher: null,
   muscles: { glutes: 1 },
 })
+
+/** Which test moves are done one side at a time. */
+export const testPerSide = (id: string) => ['suitcase-carry', 'hip-flexor-stretch', 'one-arm-clean'].includes(id)
 
 export function memoryStorage() {
   const m = new Map<string, string>()

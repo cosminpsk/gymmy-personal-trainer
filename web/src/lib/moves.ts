@@ -16,6 +16,9 @@ import { MOBILITY } from './moves/mobility'
 
 export { FEET, lying, stand }
 
+// Shoulder width, the bell between the feet.
+const DEADLIFT_FEET = { thighLOut: 11, thighROut: 11, shinLOut: 7, shinROut: 7, footLOut: 6, footROut: 6 }
+
 export const MOVES: Record<string, Move> = {
   ...HINGE,
   ...SQUAT,
@@ -33,8 +36,8 @@ export const MOVES: Record<string, Move> = {
     planted: [...FEET],
     bell: { hand: 'both', style: 'hang' },
     frames: [
-      { pose: { ...stand, armLOut: -6, armROut: -6 }, hold: 500, move: 1300, effort: 0.5 },
-      { pose: { ...stand, torso: 118, thighL: 64, thighR: 64, shinL: -10, shinR: -10, armLOut: -6, armROut: -6 }, hold: 250, move: 1000, effort: 1 },
+      { pose: { ...stand, ...DEADLIFT_FEET, armL: 14, armR: 14, forearmL: 14, forearmR: 14, armLOut: -8, armROut: -8, forearmLOut: -10, forearmROut: -10 }, hold: 500, move: 1300, effort: 0.5 },
+      { pose: { ...stand, ...DEADLIFT_FEET, torso: 112, thighL: 62, thighR: 62, shinL: -12, shinR: -12, armLOut: -8, armROut: -8, forearmLOut: -10, forearmROut: -10 }, hold: 250, move: 1000, effort: 1 },
     ],
   },
 

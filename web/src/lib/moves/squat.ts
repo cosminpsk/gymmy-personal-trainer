@@ -6,7 +6,7 @@ import type { Move, Pose } from '../rig'
 import { FLAT_FEET, stand } from './base'
 
 // Feet shoulder-width with the toes and knees turned a little out.
-const squatStance = { thighLOut: 12, thighROut: 12, footLOut: 10, footROut: 10 }
+const squatStance = { thighLOut: 15, thighROut: 15, shinLOut: 5, shinROut: 5, footLOut: 12, footROut: 12 }
 // Bell held by the horns at the chest, elbows down.
 const goblet = (arm: number): Pose => ({
   ...stand,

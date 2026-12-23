@@ -1,29 +1,27 @@
-// The workout in progress. Every change is written to localStorage, so closing
-// the app or locking the phone never loses a set.
+// The workout in progress: a clock that walks through the flow (flow.ts) and
+// logs each slot as it ends. Every change is written to localStorage, so
+// closing the app or locking the phone never loses a rep.
+import { buildFlow, type Segment } from './flow'
 import { Outbox, outbox as defaultOutbox } from './outbox.svelte'
 import type { Rating, SessionPayload, SessionPlan, SessionSaved } from './types'
-
-export type Step = { kind: 'warmup' } | { kind: 'exercise'; index: number } | { kind: 'amrap' } | { kind: 'finisher' } | { kind: 'summary' }
-
-/** A complex's clock: running while endsAt is set, otherwise paused with leftMs to go. */
-export interface AmrapClock {
-  endsAt: number | null
-  leftMs: number
-}
 
 export interface ActiveWorkout {
   clientId: string
   date: string
   startedAt: string
   plan: SessionPlan
-  step: Step
-  warmupDone: boolean[]
-  sets: number[][]
-  ratings: (Rating | null)[]
-  restEndsAt: number | null
-  finisher: { roundsDone: number; rating: Rating | null } | null
-  /** Complexes only. Each round done logs one set of its target on every move. */
-  amrap?: AmrapClock | null
+  segs: Segment[]
+  /** The current segment; segs.length once the clock has run out: the finish screen. */
+  at: number
+  /** Running while endsAt is set, otherwise paused with leftMs to go. */
+  endsAt: number | null
+  leftMs: number
+  /** Reps (or seconds) done per exercise and round; null: skipped or not reached. */
+  log: (number | null)[][]
+  /** Reps for the slot on the clock, if changed from the default. */
+  reps: number | null
+  /** When the finish screen came up, so leaving it open doesn't stretch the workout. */
+  endedAt?: string
 }
 
 interface Storage {
@@ -32,7 +30,11 @@ interface Storage {
   removeItem(key: string): void
 }
 
-const KEY = 'gymmy.active'
+const KEY = 'gymmy.workout'
+/** The workout screen before the clocked plan kept its state here, in another shape. */
+const OLD_KEY = 'gymmy.active'
+/** Moving on sooner than this counts as skipping the move. */
+const SKIP_MS = 10_000
 
 export class Player {
   active = $state<ActiveWorkout | null>(null)
@@ -58,198 +60,185 @@ export class Player {
     }
   }
 
-  start(plan: SessionPlan, today: string) {
+  /** Starts the clock on a plan. */
+  start(plan: SessionPlan, today: string, perSide: (exerciseId: string) => boolean) {
     this.result = null
+    const segs = buildFlow(plan, perSide)
     this.active = {
       clientId: this.#newId(),
       date: today,
       startedAt: new Date(this.#now()).toISOString(),
       plan,
-      step: { kind: 'summary' },
-      warmupDone: (plan.warmup ?? []).map(() => false),
-      sets: plan.exercises.map(() => []),
-      ratings: plan.exercises.map(() => null),
-      restEndsAt: null,
-      finisher: plan.finisher ? { roundsDone: 0, rating: null } : null,
-      amrap: plan.amrap_mins ? { endsAt: null, leftMs: plan.amrap_mins * 60_000 } : null,
+      segs,
+      at: 0,
+      endsAt: this.#now() + segs[0].secs * 1000,
+      leftMs: segs[0].secs * 1000,
+      log: plan.exercises.map(() => []),
+      reps: null,
     }
-    this.active.step = this.#steps()[0]
     this.#save()
   }
 
+  /** Picks up a workout left on this device, paused where it was. */
   resume(): boolean {
     try {
-      const raw = this.#storage?.getItem(KEY)
-      if (!raw) return false
-      this.active = JSON.parse(raw)
-      return this.active !== null
+      this.#storage?.removeItem(OLD_KEY)
+      const a: ActiveWorkout | null = JSON.parse(this.#storage?.getItem(KEY) ?? 'null')
+      if (!a?.segs) return false
+      if (a.endsAt !== null) {
+        const left = a.endsAt - this.#now()
+        // Closed mid-move and the time has gone: give the whole slot back.
+        a.leftMs = left > 0 ? left : (a.segs[a.at]?.secs ?? 0) * 1000
+        a.endsAt = null
+      }
+      this.active = a
+      this.#save()
+      return true
     } catch {
       return false
     }
   }
 
-  #index(): number | null {
-    const s = this.active?.step
-    return s?.kind === 'exercise' ? s.index : null
+  get segment(): Segment | null {
+    return this.active?.segs[this.active.at] ?? null
   }
 
-  toggleWarmup(i: number) {
-    if (!this.active) return
-    this.active.warmupDone[i] = !this.active.warmupDone[i]
+  get finished(): boolean {
+    return !!this.active && this.active.at >= this.active.segs.length
+  }
+
+  get running(): boolean {
+    return this.active?.endsAt != null
+  }
+
+  leftMs(): number {
+    const a = this.active
+    if (!a) return 0
+    return a.endsAt === null ? a.leftMs : Math.max(0, a.endsAt - this.#now())
+  }
+
+  /** Seconds into the current segment. */
+  elapsed(): number {
+    return this.segment ? this.segment.secs - this.leftMs() / 1000 : 0
+  }
+
+  go() {
+    const a = this.active
+    if (!a || a.endsAt !== null || this.finished) return
+    a.endsAt = this.#now() + a.leftMs
     this.#save()
   }
 
-  /** Logs the next set (default: the target) and starts the rest timer unless it was the last set. */
-  logSet(value?: number) {
-    const i = this.#index()
-    if (i === null || !this.active) return
-    const ex = this.active.plan.exercises[i]
-    const sets = this.active.sets[i]
-    if (sets.length >= ex.sets) return
-    sets.push(Math.max(0, Math.round(value ?? ex.target)))
-    this.active.restEndsAt = sets.length < ex.sets && ex.rest_secs > 0 ? this.#now() + ex.rest_secs * 1000 : null
+  pause() {
+    const a = this.active
+    if (!a || a.endsAt === null) return
+    a.leftMs = this.leftMs()
+    a.endsAt = null
     this.#save()
   }
 
-  editSet(setNo: number, value: number) {
-    const i = this.#index()
-    if (i === null || !this.active || setNo >= this.active.sets[i].length) return
-    this.active.sets[i][setNo] = Math.max(0, Math.round(value))
-    this.#save()
+  /** Moves on when the clock has run out. Call it often. */
+  tick() {
+    const a = this.active
+    if (!a || a.endsAt === null || this.finished) return
+    const over = this.#now() - a.endsAt
+    if (over < 0) return
+    this.#logSlot(true)
+    this.#enter(a.at + 1, Math.min(over, 1000)) // keep the beat, but never lose a slot to a slow phone
   }
 
-  undoSet() {
-    const i = this.#index()
-    if (i === null || !this.active) return
-    this.active.sets[i].pop()
-    this.active.restEndsAt = null
-    this.#save()
-  }
-
-  /** Adds seconds to the running rest (negative to shorten); null ends it. */
-  adjustRest(deltaSecs: number | null) {
-    if (!this.active || this.active.restEndsAt === null) return
-    this.active.restEndsAt = deltaSecs === null ? null : Math.max(this.#now(), this.active.restEndsAt + deltaSecs * 1000)
-    this.#save()
-  }
-
-  rate(r: Rating) {
-    const i = this.#index()
-    if (i === null || !this.active) return
-    this.active.ratings[i] = r
-    this.#save()
-  }
-
-  skip() {
-    const i = this.#index()
-    if (i === null || !this.active) return
-    this.active.sets[i] = []
-    this.active.ratings[i] = null
-    this.next()
-  }
-
-  #steps(): Step[] {
-    const a = this.active!
-    const out: Step[] = []
-    if (a.plan.warmup?.length) out.push({ kind: 'warmup' })
-    if (a.plan.amrap_mins) out.push({ kind: 'amrap' })
-    else a.plan.exercises.forEach((_, index) => out.push({ kind: 'exercise', index }))
-    if (a.plan.finisher) out.push({ kind: 'finisher' })
-    out.push({ kind: 'summary' })
-    return out
-  }
-
-  #move(delta: number) {
-    if (!this.active) return
-    const steps = this.#steps()
-    const cur = JSON.stringify(this.active.step)
-    const at = steps.findIndex((s) => JSON.stringify(s) === cur)
-    this.active.step = steps[Math.min(Math.max(at + delta, 0), steps.length - 1)]
-    this.active.restEndsAt = null
-    this.#save()
-  }
-
+  /** The next segment now. A slot left early counts as done unless it had only just begun. */
   next() {
-    this.#move(1)
+    const a = this.active
+    if (!a || this.finished) return
+    this.#logSlot(this.elapsed() * 1000 >= SKIP_MS)
+    this.#enter(a.at + 1)
   }
 
+  /** Back to the start of this segment, or to the one before if it has only just begun. */
   back() {
-    this.#move(-1)
-  }
-
-  goTo(step: Step) {
-    if (!this.active) return
-    this.active.step = step
-    this.active.restEndsAt = null
-    this.#save()
-  }
-
-  finisherRound() {
-    const f = this.active?.finisher
-    if (!f || !this.active?.plan.finisher) return
-    f.roundsDone = Math.min(f.roundsDone + 1, this.active.plan.finisher.rounds)
-    this.#save()
-  }
-
-  rateFinisher(r: Rating) {
-    if (!this.active?.finisher) return
-    this.active.finisher.rating = r
-    this.#save()
-  }
-
-  /** Milliseconds left on a complex's clock (0 when time is up). */
-  amrapLeft(): number {
-    const c = this.active?.amrap
-    if (!c) return 0
-    return c.endsAt === null ? c.leftMs : Math.max(0, c.endsAt - this.#now())
-  }
-
-  /** Starts or resumes the complex's clock. */
-  amrapGo() {
-    const c = this.active?.amrap
-    if (!c || c.endsAt !== null || c.leftMs <= 0) return
-    c.endsAt = this.#now() + c.leftMs
-    this.#save()
-  }
-
-  amrapPause() {
-    const c = this.active?.amrap
-    if (!c || c.endsAt === null) return
-    c.leftMs = this.amrapLeft()
-    c.endsAt = null
-    this.#save()
-  }
-
-  /** One full round of the complex: a set at target on every move. */
-  amrapRound() {
     const a = this.active
-    if (!a?.amrap) return
-    a.plan.exercises.forEach((e, i) => a.sets[i].push(e.target))
-    this.#save()
+    if (!a) return
+    const again = !this.finished && this.elapsed() > 3
+    const to = Math.max(0, again ? a.at : a.at - 1)
+    const s = a.segs[to]
+    if (s.kind === 'work') a.log[s.ex][s.round] = null
+    this.#enter(to)
   }
 
-  amrapUndo() {
+  /** Straight to the finish screen; what's done stays done. */
+  stop() {
     const a = this.active
-    if (!a?.amrap) return
-    a.sets.forEach((s) => s.pop())
-    this.#save()
+    if (!a || this.finished) return
+    this.#enter(a.segs.length)
   }
 
-  /** Rounds done in a complex. */
-  amrapRounds(): number {
-    return Math.max(0, ...(this.active?.sets.map((s) => s.length) ?? []))
-  }
-
-  /** One rating for the whole complex, kept on every move. */
-  rateAll(r: Rating) {
-    if (!this.active) return
-    this.active.ratings = this.active.ratings.map(() => r)
-    this.#save()
-  }
-
-  toPayload(finishedAt: string): SessionPayload {
+  #enter(at: number, over = 0) {
     const a = this.active!
-    const f = a.plan.finisher
+    const wasRunning = a.endsAt !== null
+    a.at = at
+    a.reps = null
+    const ms = (a.segs[at]?.secs ?? 0) * 1000 - over
+    a.leftMs = Math.max(0, ms)
+    a.endedAt = at >= a.segs.length ? new Date(this.#now()).toISOString() : undefined
+    a.endsAt = wasRunning && at < a.segs.length ? this.#now() + a.leftMs : null
+    this.#save()
+  }
+
+  #logSlot(done: boolean) {
+    const a = this.active!
+    const s = a.segs[a.at]
+    if (s?.kind === 'work') a.log[s.ex][s.round] = done ? this.repsNow() : null
+  }
+
+  /** Reps for the slot on the clock: as set with −/+, else as last round, else the target. */
+  repsNow(): number {
+    const a = this.active
+    const s = this.segment
+    if (!a || s?.kind !== 'work') return 0
+    if (a.reps !== null) return a.reps
+    for (let r = s.round - 1; r >= 0; r--) if (a.log[s.ex][r]) return a.log[s.ex][r]!
+    return a.plan.exercises[s.ex].target
+  }
+
+  adjustReps(delta: number) {
+    const a = this.active
+    if (!a || this.segment?.kind !== 'work') return
+    a.reps = Math.max(1, this.repsNow() + delta)
+    this.#save()
+  }
+
+  /** One full round of a complex: a set at target on every move. */
+  roundDone() {
+    const a = this.active
+    if (!a?.plan.amrap_mins) return
+    a.plan.exercises.forEach((e, i) => a.log[i].push(e.target))
+    this.#save()
+  }
+
+  undoRound() {
+    const a = this.active
+    if (!a?.plan.amrap_mins) return
+    a.log.forEach((l) => l.pop())
+    this.#save()
+  }
+
+  /** Full rounds of a complex so far. */
+  rounds(): number {
+    return Math.max(0, ...(this.active?.log.map((l) => l.length) ?? []))
+  }
+
+  /** Sets done of each exercise. */
+  sets(i: number): number[] {
+    return (this.active?.log[i] ?? []).filter((v): v is number => v !== null && v > 0)
+  }
+
+  get anythingLogged(): boolean {
+    return !!this.active?.plan.exercises.some((_, i) => this.sets(i).length > 0)
+  }
+
+  toPayload(finishedAt: string, rating: Rating, own: Record<number, Rating> = {}): SessionPayload {
+    const a = this.active!
     return {
       client_id: a.clientId,
       date: a.date,
@@ -259,28 +248,27 @@ export class Player {
       started_at: a.startedAt,
       finished_at: finishedAt,
       notes: '',
-      exercises: a.plan.exercises.map((e, i) => ({
-        slot_id: e.slot_id,
-        exercise_id: e.exercise_id,
-        unit: e.unit,
-        per_side: e.per_side,
-        target_sets: e.sets,
-        target: e.target,
-        load_kg: e.load_kg,
-        sets: [...a.sets[i]],
-        rating: a.sets[i].length ? (a.ratings[i] ?? '') : '',
-      })),
-      finisher:
-        f && a.finisher && a.finisher.roundsDone > 0
-          ? { finisher_id: f.id, level: f.level, rounds_planned: f.rounds, rounds_done: a.finisher.roundsDone, rating: a.finisher.rating ?? '' }
-          : null,
+      exercises: a.plan.exercises.map((e, i) => {
+        const sets = this.sets(i)
+        return {
+          slot_id: e.slot_id,
+          exercise_id: e.exercise_id,
+          unit: e.unit,
+          per_side: e.per_side,
+          target_sets: e.sets,
+          target: e.target,
+          load_kg: e.load_kg,
+          sets,
+          rating: sets.length ? (own[i] ?? rating) : '',
+        }
+      }),
     }
   }
 
   /** Saves the workout (or queues it offline) and clears it from the device. */
-  async finish(): Promise<SessionSaved | 'queued'> {
+  async finish(rating: Rating, own: Record<number, Rating> = {}): Promise<SessionSaved | 'queued'> {
     if (!this.active) throw new Error('no workout in progress')
-    const payload = this.toPayload(new Date(this.#now()).toISOString())
+    const payload = this.toPayload(this.active.endedAt ?? new Date(this.#now()).toISOString(), rating, own)
     const saved = await this.#outbox.submit(payload)
     this.result = { payload, saved }
     this.active = null

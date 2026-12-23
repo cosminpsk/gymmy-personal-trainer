@@ -27,10 +27,9 @@
   const complex = $derived(s?.kind === 'complex')
   const rounds = $derived(s ? Math.max(0, ...s.exercises.map((e) => e.sets.length)) : 0)
   const ratingText = { easy: 'Too easy', ok: 'Just right', hard: 'Too hard', '': '' } as const
-  const finisherName = $derived(app.catalog?.finishers?.find((f) => f.id === s?.finisher?.finisher_id)?.name ?? 'Finisher')
 
   async function remove() {
-    if (!confirm('Delete this workout? Your targets will be worked out again without it.')) return
+    if (!confirm('Delete this workout? Your reps will be worked out again without it.')) return
     deleting = true
     try {
       await deleteSession(id)
@@ -81,10 +80,7 @@
       {/each}
       {#if s.finisher}
         <li>
-          <div class="row">
-            <span class="name">{finisherName}</span>
-            {#if s.finisher.rating}<span class="rating {s.finisher.rating}">{ratingText[s.finisher.rating]}</span>{/if}
-          </div>
+          <span class="name">Finisher</span>
           <p class="muted">{s.finisher.rounds_done} of {s.finisher.rounds_planned} rounds</p>
         </li>
       {/if}

@@ -5,7 +5,7 @@ import { memoryStorage } from './testdata'
 import type { SessionPayload, SessionSaved } from './types'
 
 const payload = (id: string) => ({ client_id: id, date: '2026-12-07' }) as SessionPayload
-const saved: SessionSaved = { id: 1, changes: [], swing_unlocked_now: false, phase_complete_now: false }
+const saved: SessionSaved = { id: 1, changes: [], phase_complete_now: false }
 
 describe('Outbox', () => {
   it('sends straight away when it can', async () => {

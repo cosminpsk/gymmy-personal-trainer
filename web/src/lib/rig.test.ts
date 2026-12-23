@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cycleMs, lerpPose, mirror, peakTime, sample, type Move, type Pose } from './rig'
+import { cycleMs, keyTimes, lerpPose, mirror, peakTime, sample, type Move, type Pose } from './rig'
 
 const stand: Pose = {
   torso: 180,
@@ -88,5 +88,30 @@ describe('peakTime', () => {
       ],
     }
     expect(sample(m, 250).pose.torso).toBeCloseTo(155, 6) // a quarter of the way, no easing
+  })
+})
+
+describe('via and key poses', () => {
+  const pose = (armL: number) => ({ ...stand, armL })
+  const press: Move = {
+    frames: [
+      { pose: pose(0), hold: 100, move: 1000, effort: 0.4, via: pose(120) },
+      { pose: pose(180), hold: 100, move: 1000, effort: 1 },
+    ],
+  }
+  it('passes through the via pose halfway, without stopping there', () => {
+    expect(sample(press, 600).pose.armL).toBeCloseTo(120)
+    expect(sample(press, 100).pose.armL).toBeCloseTo(0)
+    expect(sample(press, 1099.9).pose.armL).toBeCloseTo(180, 0)
+    expect(sample(press, 650).pose.armL).toBeGreaterThan(125)
+  })
+  it('picks the start and the hardest pose', () => {
+    expect(keyTimes(press).map((t) => sample(press, t).pose.armL)).toEqual([0, 180])
+  })
+  it('never picks more than four, and keeps the hardest', () => {
+    const many: Move = { frames: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ pose: pose(i), hold: 10, move: 10, effort: i === 3 ? 1 : 0.5 })) }
+    const got = keyTimes(many)
+    expect(got).toHaveLength(4)
+    expect(got.map((t) => sample(many, t).effort)).toContain(1)
   })
 })

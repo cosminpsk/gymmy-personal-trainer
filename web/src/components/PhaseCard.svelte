@@ -3,7 +3,7 @@
   import { phaseAction } from '../lib/api'
   import { app } from '../lib/state.svelte'
 
-  let { phaseName, nextName }: { phaseName: string; nextName: string } = $props()
+  let { phaseName, next }: { phaseName: string; next?: { name: string; blurb: string } } = $props()
   let busy = $state(false)
   let error = $state('')
 
@@ -23,11 +23,11 @@
 
 <section class="phase-done">
   <Icon name="trophy" size={32} />
-  <h2>{phaseName} complete</h2>
-  <p>You've hit every target for this phase. {nextName} adds harder moves and more work.</p>
+  <h2>{phaseName} done</h2>
+  <p>Twelve workouts in the bank. {next ? `Next is ${next.name}: ${next.blurb}` : 'That was the last block.'}</p>
   {#if error}<p class="error-line">{error}</p>{/if}
   <div class="row">
-    <button class="btn primary big" disabled={busy} onclick={() => act('advance')}>Start {nextName}</button>
+    {#if next}<button class="btn primary big" disabled={busy} onclick={() => act('advance')}>Start {next.name}</button>{/if}
     <button class="btn ghost" disabled={busy} onclick={() => act('repeat')}>Repeat {phaseName}</button>
   </div>
 </section>

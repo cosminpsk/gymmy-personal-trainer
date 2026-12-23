@@ -4,6 +4,8 @@
   import BodyMetricSheet from '../components/BodyMetricSheet.svelte'
   import Icon from '../components/Icon.svelte'
   import LineChart from '../components/LineChart.svelte'
+  import MoveThumb from '../components/MoveThumb.svelte'
+  import PlanPath from '../components/PlanPath.svelte'
   import { deleteBody, getBody, getProgress, listSessions, phaseAction } from '../lib/api'
   import { fmtDate, fmtKg, toUnit } from '../lib/format'
   import { normalise } from '../lib/muscles'
@@ -18,7 +20,7 @@
   let loadingMore = $state(false)
   let error = $state('')
   let weighOpen = $state(false)
-  let barMode = $state<'sessions' | 'volume'>('sessions')
+  let barMode = $state<'sessions' | 'volume' | 'walk'>('sessions')
   let busy = $state(false)
 
   async function load() {
@@ -60,8 +62,8 @@
 
   async function moveOn(early: boolean) {
     const msg = early
-      ? "Move on before ticking everything off? The next phase uses harder moves. If one feels like too much, rate it 'Too hard' twice and the plan steps it back."
-      : 'Start the next phase?'
+      ? `Skip the rest of this block? ${nextName} uses harder moves. If one is too much, rate it "Too hard" twice and the plan steps back.`
+      : `Start ${nextName}?`
     if (!confirm(msg)) return
     busy = true
     try {
@@ -72,14 +74,17 @@
     }
   }
 
-  const g = $derived(progress?.gate)
-  const phaseName = $derived(app.catalog?.phases.find((p) => p.id === g?.phase)?.name ?? '')
+  const st = $derived(progress?.status)
+  const nextName = $derived.by(() => {
+    const ps = app.catalog?.phases ?? []
+    return ps[ps.findIndex((p) => p.id === st?.phase) + 1]?.name ?? ''
+  })
   const weekLabel = (d: string) => {
     const [, m, day] = d.split('-').map(Number)
     return `${day}/${m}`
   }
   const bars = $derived(
-    (progress?.weeks ?? []).map((w) => ({ label: weekLabel(w.week_start), value: barMode === 'sessions' ? w.sessions : w.volume_kg })),
+    (progress?.weeks ?? []).map((w) => ({ label: weekLabel(w.week_start), value: { sessions: w.sessions, volume: w.volume_kg, walk: w.walk_mins }[barMode] })),
   )
   const weights = $derived((body?.metrics ?? []).filter((m) => m.weight_kg !== null))
   const waists = $derived((body?.metrics ?? []).filter((m) => m.waist_cm !== null))
@@ -104,36 +109,17 @@
     <p class="muted">Loading…</p>
   {:else}
     <div class="grid">
-      {#if g}
-        <section class="card phase">
-          <h2>{phaseName}</h2>
-          {#if g.final}
-            <p class="muted">The last phase. Keep rotating the four days; each move keeps getting harder.</p>
-          {:else}
-            <div class="meters">
-              <div>
-                <span class="num big">{g.sessions}<small>/{g.min_sessions}</small></span>
-                <span class="muted">sessions</span>
-              </div>
-              <div>
-                <span class="num big">{Math.min(g.days, g.min_days)}<small>/{g.min_days}</small></span>
-                <span class="muted">days in phase</span>
-              </div>
-            </div>
-            <ul class="bench">
-              {#each g.benchmarks as b (b.label)}
-                <li class:met={b.met}>
-                  <Icon name={b.met ? 'circle-check' : 'dumbbell'} size={18} />
-                  <span>{b.label}{#if !b.met && b.best}<span class="muted">, best so far {b.best}</span>{/if}</span>
-                </li>
-              {/each}
-            </ul>
-            {#if g.met}
-              <button class="btn primary block" disabled={busy} onclick={() => moveOn(false)}>Start the next phase</button>
-            {:else}
-              <button class="btn ghost block" disabled={busy} onclick={() => moveOn(true)}>Move on early</button>
-              <p class="muted small">Only if this feels easy. Most people need the full phase.</p>
-            {/if}
+      {#if st}
+        <section class="card">
+          <div class="head">
+            <h2>The plan</h2>
+            <p><span class="num big">{st.plan_done}<small>/{st.plan_size}</small></span> <span class="muted">workouts</span></p>
+          </div>
+          <PlanPath status={st} />
+          {#if st.complete && !st.final}
+            <button class="btn primary block" disabled={busy} onclick={() => moveOn(false)}>Start {nextName}</button>
+          {:else if !st.final}
+            <button class="skip" disabled={busy} onclick={() => moveOn(true)}>Too easy? Skip ahead to {nextName}</button>
           {/if}
         </section>
       {/if}
@@ -142,13 +128,14 @@
         <div class="head">
           <h2>Last 12 weeks</h2>
           <div class="seg" role="group" aria-label="Show">
-            <button class="chip" aria-pressed={barMode === 'sessions'} onclick={() => (barMode = 'sessions')}>Sessions</button>
-            <button class="chip" aria-pressed={barMode === 'volume'} onclick={() => (barMode = 'volume')}>Weight moved</button>
+            <button class="chip" aria-pressed={barMode === 'sessions'} onclick={() => (barMode = 'sessions')}>Workouts</button>
+            <button class="chip" aria-pressed={barMode === 'volume'} onclick={() => (barMode = 'volume')}>Kilos</button>
+            <button class="chip" aria-pressed={barMode === 'walk'} onclick={() => (barMode = 'walk')}>Walks</button>
           </div>
         </div>
-        <BarChart {bars} counts={barMode === 'sessions'} fmt={(v) => (barMode === 'sessions' ? String(v) : v >= 1000 ? `${v / 1000}t` : String(v))} label="{barMode === 'sessions' ? 'Sessions' : 'Kilograms moved'} per week" />
+        <BarChart {bars} counts={barMode !== 'volume'} fmt={(v) => (barMode === 'volume' && v >= 1000 ? `${v / 1000}t` : String(v))} label="{{ sessions: 'Workouts', volume: 'Kilograms moved', walk: 'Minutes walked' }[barMode]} per week" />
         <p class="muted small">
-          <span class="num tot">{progress.totals.sessions}</span> session{progress.totals.sessions === 1 ? "" : "s"} and <span class="num tot">{fmtKg(progress.totals.volume_kg)}</span> moved in total.
+          <span class="num tot">{progress.totals.sessions}</span> workout{progress.totals.sessions === 1 ? "" : "s"}, <span class="num tot">{fmtKg(progress.totals.volume_kg)}</span> moved{#if progress.totals.walk_mins}, <span class="num tot">{progress.totals.walk_mins}</span> min walked{/if}.
           {#if progress.streak_weeks > 0}{progress.streak_weeks} week{progress.streak_weeks > 1 ? 's' : ''} on target in a row.{/if}
         </p>
       </section>
@@ -202,6 +189,7 @@
           <ul class="bests">
             {#each progress.bests as b (b.exercise_id)}
               <li>
+                <MoveThumb id={b.exercise_id} size={48} />
                 <a href="#/library/{b.exercise_id}">
                   <span class="name">{app.exName(b.exercise_id)}</span>
                   <span class="muted small">{b.sessions} session{b.sessions > 1 ? 's' : ''}, last {fmtDate(b.last_date)}</span>
@@ -224,7 +212,7 @@
                 <a href="#/history/{s.id}">
                   <span>
                     <span class="name">{s.name}</span>
-                    <span class="muted small">{fmtDate(s.date)}, {s.exercises} exercise{s.exercises === 1 ? '' : 's'}</span>
+                    <span class="muted small">{fmtDate(s.date)}, {s.minutes} min</span>
                   </span>
                   <span class="num">{s.volume_kg ? fmtKg(s.volume_kg) : ''}</span>
                   <Icon name="chevron-right" size={18} />
@@ -302,16 +290,6 @@
     font-size: 1.15rem;
     color: var(--chalk);
   }
-  .meters {
-    display: flex;
-    gap: 28px;
-  }
-  .meters > div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .bench,
   .bests,
   .entries,
   .history ul {
@@ -319,25 +297,6 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-  }
-  .bench {
-    gap: 8px;
-  }
-  .bench li {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    color: var(--dust);
-  }
-  .bench li :global(.icon) {
-    flex: none;
-    margin-top: 3px;
-  }
-  .bench li.met {
-    color: var(--chalk);
-  }
-  .bench li.met :global(.icon) {
-    color: var(--ok);
   }
   .entries li {
     display: grid;
@@ -356,6 +315,20 @@
     gap: 12px;
     padding: 10px 0;
     border-top: 1px solid var(--edge);
+  }
+  .bests a {
+    flex: 1;
+  }
+  .skip {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dust);
+    font-size: var(--fs-sm);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .bests a,
   .history a {

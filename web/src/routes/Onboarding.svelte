@@ -40,7 +40,7 @@
   {#if step === 0}
     <section>
       <h1>Which days can you train?</h1>
-      <p class="muted">Start with three days and a rest day between them. You can add more days later.</p>
+      <p class="muted">Three days with a day off between them works well. You can change this later.</p>
       <div class="days" role="group" aria-label="Training days">
         {#each [0, 1, 2, 3, 4, 5, 6] as d}
           <button class="chip" aria-pressed={days.includes(d)} onclick={() => toggle(d)}>{weekdayShort(d)}</button>
@@ -80,11 +80,11 @@
     <section>
       <h1>How your plan works</h1>
       <ol class="phases">
-        <li><strong>Foundation</strong> <span class="muted">Full-body sessions that teach the key moves: deadlift, goblet squat, row, press and get-up.</span></li>
-        <li><strong>Build</strong> <span class="muted">Still full body, with more work and harder versions like one-arm swings and full get-ups.</span></li>
-        <li><strong>Split</strong> <span class="muted">Days that focus on lower body, push, hinge and pull.</span></li>
+        <li><strong>36 workouts</strong> <span class="muted">About 20 minutes each. Twelve to learn the moves, twelve to build, twelve to get strong.</span></li>
+        <li><strong>A minute a move</strong> <span class="muted">Do the reps, rest for what's left. The app runs the clock and calls the moves.</span></li>
+        <li><strong>Harder moves, same bell</strong> <span class="muted">Say how it felt at the end, and the next reps follow.</span></li>
       </ol>
-      <p class="muted">Rate each exercise when you finish it. Your ratings decide next session's reps. The swing unlocks once your deadlift is solid.</p>
+      <p class="muted">Miss a day and nothing breaks. The next workout waits for you.</p>
       {#if error}<p class="error-line">{error}</p>{/if}
       <div class="row">
         <button class="btn ghost" onclick={() => (step = 2)}>Back</button>

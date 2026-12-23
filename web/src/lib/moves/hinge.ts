@@ -4,8 +4,8 @@
 import { lerpPose, type Frame, type Move, type Pose } from '../rig'
 import { FEET, FLAT_FEET, lying, stand } from './base'
 
-// Feet a little wider than the hips for swings.
-const wide = { thighLOut: 7, thighROut: 7 }
+// Feet wider than the hips for swings: the bell has to fit between the thighs.
+const wide = { thighLOut: 13, thighROut: 13, shinLOut: 8, shinROut: 8, footLOut: 6, footROut: 6 }
 
 // Bottom of the swing: hips back, bell high between the thighs.
 const hike: Pose = {
@@ -119,7 +119,7 @@ export const HINGE: Record<string, Move> = {
     planted: ['heelL', 'toeL', 'toeR'],
     bell: { hand: 'both', style: 'hang' },
     frames: [
-      { pose: { ...stand, thighR: -27, shinR: -14, footR: 35, armLOut: -6, armROut: -6 }, hold: 500, move: 700, effort: 0.4 },
+      { pose: { ...stand, thighR: -27, shinR: -14, footR: 35, armL: 14, armR: 14, forearmL: 14, forearmR: 14, armLOut: -8, armROut: -8, forearmLOut: -10, forearmROut: -10 }, hold: 500, move: 700, effort: 0.4 },
       // Halfway frames keep the back toes on the floor as the hips travel.
       { pose: { ...stand, torso: 146, thighL: 25, shinL: -5, thighR: 14, shinR: -37, footR: 35, armLOut: -6, armROut: -6 }, hold: 0, move: 700, effort: 0.7 },
       { pose: { ...stand, torso: 112, thighL: 50, shinL: -10, thighR: 40, shinR: -44, footR: 30, armLOut: -6, armROut: -6 }, hold: 300, move: 550, effort: 1 },

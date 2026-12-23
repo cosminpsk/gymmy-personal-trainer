@@ -18,6 +18,11 @@
   --effort-soft: rgb(225 29 72 / 0.42);
   --effort-faint: rgb(225 29 72 / 0.14);
   --muscle-idle: #39414c;
+  /* The chalk stage the exercise figures stand on, and ink on it. */
+  --stage: #e3ddcf;
+  --stage-lit: #f3efe5;
+  --ink: #1b2027;
+  --ink-2: #5d5a50;
   --ok: #7fbf9a;
 
   /* legacy names used by copied template components */

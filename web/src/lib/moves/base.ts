@@ -1,10 +1,11 @@
 // Shared starting poses for the exercise animations (rig.ts angle convention).
 import type { Move, Pose } from '../rig'
 
+// Feet under the hips with daylight between them, never together.
 export const stand: Pose = {
   torso: 180,
-  thighL: 0, shinL: 0, footL: 90,
-  thighR: 0, shinR: 0, footR: 90,
+  thighL: 0, shinL: 0, footL: 90, thighLOut: 5, shinLOut: 5,
+  thighR: 0, shinR: 0, footR: 90, thighROut: 5, shinROut: 5,
   armL: 0, forearmL: 0, armR: 0, forearmR: 0,
 }
 

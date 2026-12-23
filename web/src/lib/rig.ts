@@ -92,6 +92,7 @@ export interface Frame {
   effort: number // 0..1: how hard the worked muscles are working here
   bellHand?: Hand // hand the bell to another hand from this frame on (hand-to-hand moves)
   bellStyle?: BellStyle // how the bell is held from this frame on (clean: swing, then rack)
+  via?: Pose // pass through this pose halfway to the next frame, in one smooth curve
   linear?: boolean // move to the next frame at an even pace (for frames generated along an already eased path)
 }
 
@@ -122,6 +123,12 @@ export function cycleMs(m: Move): number {
   return m.frames.reduce((t, f) => t + f.hold + f.move, 0)
 }
 
+/** From a to b through `via` at k = 0.5: a quadratic curve, so nothing stops halfway. */
+function curve(a: Pose, via: Pose, b: Pose, k: number): Pose {
+  const c = lerpPose(lerpPose(a, b, 0.5), via, 2)
+  return lerpPose(lerpPose(a, c, k), lerpPose(c, b, k), k)
+}
+
 const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2
 
 /** The pose at time t (ms), looping; one-sided moves alternate sides each cycle. */
@@ -145,7 +152,7 @@ export function sample(m: Move, t: number): { pose: Pose; effort: number; side: 
     r -= f.hold
     if (r < f.move) {
       const k = f.linear ? r / f.move : ease(r / f.move)
-      pose = lerpPose(f.pose, next.pose, k)
+      pose = f.via ? curve(f.pose, f.via, next.pose, k) : lerpPose(f.pose, next.pose, k)
       effort = lerp(f.effort, next.effort, k)
       blend = k
       break
@@ -164,4 +171,28 @@ export function peakTime(m: Move): number {
     t += f.hold + f.move
   }
   return best.t
+}
+
+/**
+ * The poses that tell the move in pictures, in order: where it rests on the
+ * first side (at most four, evenly picked), or where it turns if it never
+ * rests. The start always comes first and the hardest pose is always there.
+ */
+export function keyTimes(m: Move, max = 4): number[] {
+  const all: { t: number; hold: number; effort: number; key: string }[] = []
+  let t = 0
+  for (const f of m.frames) {
+    all.push({ t: t + Math.min(f.hold, 1), hold: f.hold, effort: f.effort, key: JSON.stringify(f.pose) })
+    t += f.hold + f.move
+  }
+  const peak = all.reduce((a, b) => (b.effort > a.effort ? b : a))
+  let keys = all.filter((k, i) => i === 0 || k.hold > 0 || k === peak)
+  if (keys.length < 2 && all.length > 1) keys = all
+  keys = keys.filter((k, i) => keys.findIndex((o) => o.key === k.key) === i)
+  if (keys.length > max) keys = Array.from({ length: max }, (_, i) => keys[Math.round((i * (keys.length - 1)) / (max - 1))])
+  if (!keys.some((k) => k.effort === peak.effort)) {
+    const near = keys.slice(1).reduce((a, b) => (Math.abs(b.t - peak.t) < Math.abs(a.t - peak.t) ? b : a))
+    keys[keys.indexOf(near)] = peak
+  }
+  return keys.sort((a, b) => a.t - b.t).map((k) => k.t)
 }

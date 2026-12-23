@@ -1,5 +1,5 @@
 import type {
-  BodyInput, BodyMetric, Catalog, Progress, SessionDetail, SessionPayload, SessionSaved, SessionSummary, Settings, Today,
+  BodyInput, BodyMetric, Catalog, Progress, SessionDetail, SessionPayload, SessionSaved, SessionSummary, Settings, SettingsPatch, Today,
 } from './types'
 
 export class ApiError extends Error {
@@ -44,10 +44,13 @@ export const getSession = (id: number) => request<SessionDetail>('GET', `/api/se
 export const deleteSession = (id: number) => request<void>('DELETE', `/api/sessions/${id}`)
 export const phaseAction = (action: 'advance' | 'repeat' | 'early') => request<{ phase: string }>('POST', '/api/phase', { action })
 export const getSettings = () => request<Settings>('GET', '/api/settings')
-export const putSettings = (patch: Partial<Omit<Settings, 'onboarded' | 'offer_dismissed_week'>>) =>
+export const putSettings = (patch: SettingsPatch) =>
   request<Settings>('PUT', '/api/settings', patch)
 export const offer = (action: 'accept' | 'dismiss') => request<Settings>('POST', `/api/offer/${action}`)
 export const getBody = (days = 180) => request<{ metrics: BodyMetric[]; avg7: { date: string; weight_kg: number }[] }>('GET', `/api/body-metrics?days=${days}`)
 export const postBody = (b: BodyInput) => request<BodyMetric>('POST', '/api/body-metrics', b)
 export const deleteBody = (id: number) => request<void>('DELETE', `/api/body-metrics/${id}`)
 export const getProgress = () => request<Progress>('GET', '/api/progress')
+export const getPushKey = () => request<{ key: string }>('GET', '/api/push/key')
+export const pushSubscribe = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) => request<void>('POST', '/api/push/subscribe', sub)
+export const pushTest = () => request<{ sent: number }>('POST', '/api/push/test')

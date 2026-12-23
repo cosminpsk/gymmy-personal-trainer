@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fmtDuration, fmtTarget, fmtWeight, kgToLb, lbToKg, parseWeight, weekdayShort, fmtSets } from './format'
+import { fmtDuration, fmtReps, fmtWeight, kgToLb, lbToKg, parseWeight, weekdayShort } from './format'
 
 describe('parseWeight', () => {
   it('accepts a comma decimal', () => expect(parseWeight('80,5')).toBe(80.5))
@@ -24,11 +24,12 @@ describe('units', () => {
   })
 })
 
-describe('fmtTarget', () => {
-  it('formats per-side reps', () => expect(fmtTarget(3, 10, 'reps', true)).toBe('3 × 10 / side'))
-  it('formats reps', () => expect(fmtTarget(5, 10, 'reps', false)).toBe('5 × 10'))
-  it('formats seconds', () => expect(fmtTarget(2, 30, 'secs', false)).toBe('2 × 30 s'))
-  it('formats a short set summary', () => expect(fmtSets(3, 10)).toBe('3 × 10'))
+describe('fmtReps', () => {
+  it('formats reps, sides and seconds', () => {
+    expect(fmtReps(10, 'reps', false)).toBe('10')
+    expect(fmtReps(5, 'reps', true)).toBe('5 / side')
+    expect(fmtReps(30, 'secs', false)).toBe('30 s')
+  })
 })
 
 describe('fmtDuration', () => {

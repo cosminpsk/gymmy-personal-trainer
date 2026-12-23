@@ -12,7 +12,7 @@ export type Weights = Partial<Record<MuscleId, number>>
 
 /** The mannequin's skinned body mesh (the others are joints and eyes). */
 export const BODY_MESH = 'bony_body002'
-export const BODY_GREY = '#9aa3ae'
+export const BODY_GREY = '#727d8c'
 export const RED = '#e11d48'
 
 const ss = (a: number, b: number, x: number) => {

@@ -4,7 +4,7 @@
 
   const tabs = [
     { href: '#/', label: 'Today', icon: 'house', match: (p: string) => p === '/' },
-    { href: '#/library', label: 'Library', icon: 'book-open', match: (p: string) => p.startsWith('/library') },
+    { href: '#/library', label: 'Moves', icon: 'dumbbell', match: (p: string) => p.startsWith('/library') },
     { href: '#/progress', label: 'Progress', icon: 'chart-line', match: (p: string) => p.startsWith('/progress') || p.startsWith('/history') },
     { href: '#/settings', label: 'Settings', icon: 'settings', match: (p: string) => p.startsWith('/settings') },
   ]

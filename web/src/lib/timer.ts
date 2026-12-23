@@ -1,11 +1,4 @@
-// Timers are computed from end timestamps, never from ticks, so a phone that
-// was locked or a tab that slept still shows the right time when it wakes.
-
-/** Seconds left until endAt (ms epoch), rounded up, never negative. */
-export function remaining(endAt: number, now = Date.now()): number {
-  return Math.max(0, Math.ceil((endAt - now) / 1000))
-}
-
+// Sound, vibration and a screen that stays on, for the workout.
 let ctx: AudioContext | null = null
 
 /** Creates/resumes the audio context; call from a tap so iOS allows sound. */
@@ -18,16 +11,16 @@ export function unlockAudio() {
   }
 }
 
-/** A short tone: 'tick' for the last seconds, 'done' when time is up. */
-export function beep(kind: 'tick' | 'done' = 'done') {
+/** A short tone: 'tick' for the last seconds, 'go' to start a move, 'done' when time is up. */
+export function beep(kind: 'tick' | 'go' | 'done' = 'done') {
   if (!ctx) return
   try {
     const t = ctx.currentTime
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
     osc.type = 'sine'
-    osc.frequency.value = kind === 'done' ? 880 : 660
-    const len = kind === 'done' ? 0.45 : 0.12
+    osc.frequency.value = { tick: 660, go: 990, done: 880 }[kind]
+    const len = kind === 'tick' ? 0.12 : 0.45
     gain.gain.setValueAtTime(0.0001, t)
     gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + len)
