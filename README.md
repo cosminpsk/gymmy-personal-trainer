@@ -178,3 +178,7 @@ The 3D exercise figure is **Mannequiny** by GDQuest and contributors
 (<https://github.com/gdquest-demos/godot-3d-mannequin>), licensed CC-BY 4.0.
 `web/public/models/mannequin.glb` is that model with its animation clips removed, and
 `web/public/moves/` are pictures of it.
+
+## License
+
+[MIT](LICENSE), except the 3D figure and its pictures, which are CC-BY 4.0 (see Credits).
